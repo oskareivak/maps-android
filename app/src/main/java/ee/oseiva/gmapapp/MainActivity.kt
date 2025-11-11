@@ -1,0 +1,339 @@
+package ee.oseiva.gmapapp
+
+import android.annotation.SuppressLint
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.graphics.Camera
+import android.location.Location
+import android.os.Build
+import android.os.Bundle
+import android.util.Log
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat.startForegroundService
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import com.google.accompanist.permissions.ExperimentalPermissionsApi
+import com.google.accompanist.permissions.rememberMultiplePermissionsState
+import com.google.accompanist.permissions.rememberPermissionState
+import com.google.android.gms.location.LocationServices
+import com.google.android.gms.maps.CameraUpdateFactory
+import com.google.android.gms.maps.model.CameraPosition
+import com.google.android.gms.maps.model.LatLng
+import com.google.maps.android.compose.GoogleMap
+import com.google.maps.android.compose.MapProperties
+import com.google.maps.android.compose.MapUiSettings
+import com.google.maps.android.compose.rememberCameraPositionState
+import ee.oseiva.gmapapp.MainActivity.Companion.LOCATION_INTENT_ACTION
+import ee.oseiva.gmapapp.MainActivity.Companion.LOCATION_INTENT_EXTRA_LOCATION
+import ee.oseiva.gmapapp.MainActivity.Companion.TAG
+import ee.oseiva.gmapapp.ui.theme.GMapAppTheme
+import kotlinx.coroutines.GlobalScope
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.res.painterResource
+
+class MainActivity : ComponentActivity() {
+    companion object {
+        private val TAG = this::class.java.declaringClass!!.simpleName
+        const val NOTIFICATION_CHANNEL_ID = "default channel"
+        const val LOCATION_INTENT_ACTION = "ee.taltech.gmapapp.location"
+        const val LOCATION_INTENT_EXTRA_LOCATION = "location"
+    }
+    private val vm by viewModels<LocationViewModel>(
+        factoryProducer = {
+            object : ViewModelProvider.Factory {
+                override fun <T : ViewModel> create(modelClass: Class<T>) : T {
+                    return LocationViewModel(SharedLocationManager(applicationContext, GlobalScope)) as T
+                }
+            }
+        }
+    )
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        createNotificationChannel()
+
+        setContent {
+            GMapAppTheme {
+                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
+                    PermissionCheckView(
+                        vm = vm,
+                        modifier = Modifier.padding(innerPadding)
+                    )
+                }
+            }
+        }
+    }
+
+    private fun createNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(
+                NOTIFICATION_CHANNEL_ID,
+                "Default channel",
+                NotificationManager.IMPORTANCE_LOW
+            );
+            channel.description = "Default channel for gmap app"
+            channel.setSound(null, null)
+            var notificationManager: NotificationManager =
+                getSystemService(Context.NOTIFICATION_SERVICE)
+                        as NotificationManager;
+            notificationManager.createNotificationChannel(channel)
+        }
+    }
+}
+
+@OptIn(ExperimentalPermissionsApi::class)
+@Composable
+fun PermissionCheckView(vm: LocationViewModel, modifier: Modifier = Modifier) {
+
+    val permissionStates = rememberMultiplePermissionsState(
+        listOf(
+            android.Manifest.permission.INTERNET,
+            android.Manifest.permission.ACCESS_NETWORK_STATE,
+            android.Manifest.permission.ACCESS_FINE_LOCATION,
+            android.Manifest.permission.ACCESS_COARSE_LOCATION,
+            android.Manifest.permission.FOREGROUND_SERVICE_LOCATION,
+            android.Manifest.permission.POST_NOTIFICATIONS,
+            android.Manifest.permission.FOREGROUND_SERVICE,
+
+            )
+    )
+
+    // TODO: deal with revoked permissions
+    if (permissionStates.allPermissionsGranted) {
+        // Launch the service, has 5 sec to turn into fg service.
+//        val context = LocalContext.current
+//        val serviceIntent = Intent(context.applicationContext, LocationService::class.java)
+//        context.startForegroundService(serviceIntent)
+
+        MapView(vm, modifier)
+    } else {
+        Column(
+            modifier = modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text("Please grant permissions!")
+            Button(onClick = {
+                permissionStates.launchMultiplePermissionRequest()
+            }) {
+                Text("Grant permissions")
+            }
+        }
+    }
+}
+
+@Composable
+fun CompassView() {
+    val context = LocalContext.current
+    val sensorManager = remember {
+        context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+    }
+    val rotationSensor = sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
+
+    var azimuth by remember { mutableStateOf(0f) }
+
+    DisposableEffect(Unit) {
+        val listener = object : SensorEventListener {
+            val rotationMatrix = FloatArray(9)
+            val orientationAngles = FloatArray(3)
+
+            override fun onSensorChanged(event: SensorEvent?) {
+                if (event?.sensor?.type == Sensor.TYPE_ROTATION_VECTOR) {
+                    SensorManager.getRotationMatrixFromVector(rotationMatrix, event.values)
+                    SensorManager.getOrientation(rotationMatrix, orientationAngles)
+                    val az = Math.toDegrees(orientationAngles[0].toDouble()).toFloat()
+                    azimuth = (az + 360) % 360
+                }
+            }
+            override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
+        }
+
+        sensorManager.registerListener(listener, rotationSensor, SensorManager.SENSOR_DELAY_UI)
+
+        onDispose {
+            sensorManager.unregisterListener(listener)
+        }
+    }
+
+    Box(
+        modifier = Modifier.size(70.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Image(
+            painter = painterResource(id = R.drawable.ic_compass_circle),
+            contentDescription = "Compass background",
+            modifier = Modifier
+                .fillMaxSize()
+        )
+
+        Image(
+            painter = painterResource(id = R.drawable.ic_compass_arrow),
+            contentDescription = "Compass arrow",
+            modifier = Modifier
+                .fillMaxSize(0.8f)
+                .graphicsLayer(
+                    rotationZ = -azimuth
+                )
+        )
+    }
+}
+
+@SuppressLint("MissingPermission")
+@Composable
+fun MapView(vm: LocationViewModel, modifier: Modifier = Modifier) {
+    val defaultLocation = LatLng(59.39544842790086, 24.66412190495401)
+    val cameraPositionState = rememberCameraPositionState {
+        position = CameraPosition.fromLatLngZoom(defaultLocation, 15f)
+    }
+
+    var isMapLoaded by remember { mutableStateOf(false) }
+
+    val context = LocalContext.current
+    val fusedLocationClient by remember { mutableStateOf(LocationServices.getFusedLocationProviderClient(context)) }
+
+
+
+    if (isMapLoaded) {
+        fusedLocationClient.lastLocation.addOnSuccessListener { lastLocation ->
+            cameraPositionState.move(
+                CameraUpdateFactory.newLatLng(
+                    LatLng(
+                        lastLocation.latitude,
+                        lastLocation.longitude
+                    )
+                )
+            )
+        }
+    }
+
+    val location = vm.getLocation().collectAsState(initial = null)
+    if (location.value != null && isMapLoaded) {
+        cameraPositionState.move(
+            CameraUpdateFactory.newLatLng(
+                LatLng(
+                    location.value!!.latitude,
+                    location.value!!.longitude
+                )
+            )
+        )
+    }
+    Column(modifier = modifier.fillMaxSize()) {
+        Row(modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically)
+        {
+            Text("North-Up")
+            Text("Reset")
+            Text("Options")
+            CompassView()
+
+        }
+        Box(modifier = Modifier.weight(1f)) {
+            GoogleMap(
+                modifier = modifier.fillMaxSize(),
+                cameraPositionState = cameraPositionState,
+                onMapLoaded = { isMapLoaded = true },
+                properties = MapProperties(
+                    isMyLocationEnabled = true
+                ),
+                uiSettings = MapUiSettings(
+                    myLocationButtonEnabled = true
+                )
+            ) {}
+            if (!isMapLoaded) {
+                Box(
+                    modifier = modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator()
+                }
+            }
+        }
+        Row(
+            modifier = Modifier
+                .padding(
+                    start = 12.dp,
+                    end = 12.dp,
+                    top = 0.dp,
+                    bottom = 12.dp
+                )
+                .fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // SECTION 1 - Session / Start / Stop
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Button(onClick = { /* Start/Stop later */ }) { Text("Start") }
+                Text("15 000 m")     // total distance
+                Text("1:35:47")      // total time
+                Text("8:45 /km")     // pace
+            }
+
+            // SECTION 2 - Checkpoint
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Button(onClick = { /* Add CP */ }) { Text("CP") }
+                Text("1500 m")       // distance from CP
+                Text("1200 m")       // direct line distance from CP
+                Text("6:37 /km")     // pace since CP
+            }
+
+            // SECTION 3 - Waypoint (replaces previous)
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Button(onClick = { /* Add WP */ }) { Text("WP") }
+                Text("783 m")        // distance from WP
+                Text("478 m")        // direct line distance from WP
+                Text("7:35 /km")     // pace since WP
+            }
+        }
+    }
+
+
+
+}
+
+//@Preview(showBackground = true)
+//@Composable
+//fun GreetingPreview() {
+//    GMapAppTheme {
+//        Greeting("Android")
+//    }
+//}

@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="ChatGPT Tallinn Short Run"
+     xmlns="http://www.topografix.com/GPX/1/1"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="http://www.topografix.com/GPX/1/1
+     http://www.topografix.com/GPX/1/1/gpx.xsd">
+  <trk>
+    <name>Tallinn Short Test Run</name>
+    <trkseg>
+      <trkpt lat="59.433910" lon="24.745250"><time>2025-01-01T10:00:00Z</time></trkpt>
+      <trkpt lat="59.433980" lon="24.745040"><time>2025-01-01T10:00:02Z</time></trkpt>
+      <trkpt lat="59.434070" lon="24.744830"><time>2025-01-01T10:00:04Z</time></trkpt>
+      <trkpt lat="59.434170" lon="24.744630"><time>2025-01-01T10:00:06Z</time></trkpt>
+      <trkpt lat="59.434260" lon="24.744400"><time>2025-01-01T10:00:08Z</time></trkpt>
+      <trkpt lat="59.434350" lon="24.744180"><time>2025-01-01T10:00:10Z</time></trkpt>
+      <trkpt lat="59.434470" lon="24.743970"><time>2025-01-01T10:00:12Z</time></trkpt>
+      <trkpt lat="59.434590" lon="24.743760"><time>2025-01-01T10:00:14Z</time></trkpt>
+      <trkpt lat="59.434700" lon="24.743550"><time>2025-01-01T10:00:16Z</time></trkpt>
+      <trkpt lat="59.434830" lon="24.743360"><time>2025-01-01T10:00:18Z</time></trkpt>
+      <trkpt lat="59.434960" lon="24.743160"><time>2025-01-01T10:00:20Z</time></trkpt>
+      <trkpt lat="59.435070" lon="24.742950"><time>2025-01-01T10:00:22Z</time></trkpt>
+      <trkpt lat="59.435180" lon="24.742750"><time>2025-01-01T10:00:24Z</time></trkpt>
+      <trkpt lat="59.435300" lon="24.742550"><time>2025-01-01T10:00:26Z</time></trkpt>
+      <trkpt lat="59.435420" lon="24.742360"><time>2025-01-01T10:00:28Z</time></trkpt>
+      <trkpt lat="59.435530" lon="24.742150"><time>2025-01-01T10:00:30Z</time></trkpt>
+      <trkpt lat="59.435650" lon="24.741950"><time>2025-01-01T10:00:32Z</time></trkpt>
+      <trkpt lat="59.435770" lon="24.741750"><time>2025-01-01T10:00:34Z</time></trkpt>
+      <trkpt lat="59.435880" lon="24.741550"><time>2025-01-01T10:00:36Z</time></trkpt>
+      <trkpt lat="59.435980" lon="24.741330"><time>2025-01-01T10:00:38Z</time></trkpt>
+      <trkpt lat="59.436090" lon="24.741130"><time>2025-01-01T10:00:40Z</time></trkpt>
+      <trkpt lat="59.436200" lon="24.740920"><time>2025-01-01T10:00:42Z</time></trkpt>
+      <trkpt lat="59.436310" lon="24.740720"><time>2025-01-01T10:00:44Z</time></trkpt>
+      <trkpt lat="59.436420" lon="24.740510"><time>2025-01-01T10:00:46Z</time></trkpt>
+      <trkpt lat="59.436520" lon="24.740310"><time>2025-01-01T10:00:48Z</time></trkpt>
+      <trkpt lat="59.436620" lon="24.740110"><time>2025-01-01T10:00:50Z</time></trkpt>
+      <trkpt lat="59.436720" lon="24.739900"><time>2025-01-01T10:00:52Z</time></trkpt>
+      <trkpt lat="59.436830" lon="24.739710"><time>2025-01-01T10:00:54Z</time></trkpt>
+      <trkpt lat="59.436940" lon="24.739500"><time>2025-01-01T10:00:56Z</time></trkpt>
+      <trkpt lat="59.437060" lon="24.739300"><time>2025-01-01T10:00:58Z</time></trkpt>
+      <trkpt lat="59.437190" lon="24.739100"><time>2025-01-01T10:01:00Z</time></trkpt>
+      <trkpt lat="59.437300" lon="24.738890"><time>2025-01-01T10:01:02Z</time></trkpt>
+      <trkpt lat="59.437420" lon="24.738690"><time>2025-01-01T10:01:04Z</time></trkpt>
+      <trkpt lat="59.437520" lon="24.738460"><time>2025-01-01T10:01:06Z</time></trkpt>
+      <trkpt lat="59.437460" lon="24.738690"><time>2025-01-01T10:01:08Z</time></trkpt>
+      <trkpt lat="59.437350" lon="24.738890"><time>2025-01-01T10:01:10Z</time></trkpt>
+      <trkpt lat="59.437250" lon="24.739130"><time>2025-01-01T10:01:12Z</time></trkpt>
+      <trkpt lat="59.437140" lon="24.739370"><time>2025-01-01T10:01:14Z</time></trkpt>
+      <trkpt lat="59.437020" lon="24.739610"><time>2025-01-01T10:01:16Z</time></trkpt>
+      <trkpt lat="59.436910" lon="24.739850"><time>2025-01-01T10:01:18Z</time></trkpt>
+      <trkpt lat="59.436790" lon="24.740050"><time>2025-01-01T10:01:20Z</time></trkpt>
+      <trkpt lat="59.436680" lon="24.740270"><time>2025-01-01T10:01:22Z</time></trkpt>
+      <trkpt lat="59.436560" lon="24.740480"><time>2025-01-01T10:01:24Z</time></trkpt>
+      <trkpt lat="59.436450" lon="24.740700"><time>2025-01-01T10:01:26Z</time></trkpt>
+      <trkpt lat="59.436330" lon="24.740910"><time>2025-01-01T10:01:28Z</time></trkpt>
+      <trkpt lat="59.436220" lon="24.741130"><time>2025-01-01T10:01:30Z</time></trkpt>
+      <trkpt lat="59.436110" lon="24.741330"><time>2025-01-01T10:01:32Z</time></trkpt>
+      <trkpt lat="59.436000" lon="24.741540"><time>2025-01-01T10:01:34Z</time></trkpt>
+      <trkpt lat="59.435880" lon="24.741750"><time>2025-01-01T10:01:36Z</time></trkpt>
+      <trkpt lat="59.435770" lon="24.741960"><time>2025-01-01T10:01:38Z</time></trkpt>
+      <trkpt lat="59.435650" lon="24.742160"><time>2025-01-01T10:01:40Z</time></trkpt>
+      <trkpt lat="59.435540" lon="24.742370"><time>2025-01-01T10:01:42Z</time></trkpt>
+      <trkpt lat="59.435420" lon="24.742580"><time>2025-01-01T10:01:44Z</time></trkpt>
+      <trkpt lat="59.435310" lon="24.742800"><time>2025-01-01T10:01:46Z</time></trkpt>
+      <trkpt lat="59.435200" lon="24.743010"><time>2025-01-01T10:01:48Z</time></trkpt>
+      <trkpt lat="59.435080" lon="24.743220"><time>2025-01-01T10:01:50Z</time></trkpt>
+      <trkpt lat="59.434970" lon="24.743420"><time>2025-01-01T10:01:52Z</time></trkpt>
+      <trkpt lat="59.434860" lon="24.743620"><time>2025-01-01T10:01:54Z</time></trkpt>
+      <trkpt lat="59.434760" lon="24.743830"><time>2025-01-01T10:01:56Z</time></trkpt>
+      <trkpt lat="59.434650" lon="24.744040"><time>2025-01-01T10:01:58Z</time></trkpt>
+      <trkpt lat="59.434550" lon="24.744240"><time>2025-01-01T10:02:00Z</time></trkpt>
+      <trkpt lat="59.434440" lon="24.744450"><time>2025-01-01T10:02:02Z</time></trkpt>
+      <trkpt lat="59.434330" lon="24.744650"><time>2025-01-01T10:02:04Z</time></trkpt>
+      <trkpt lat="59.434220" lon="24.744860"><time>2025-01-01T10:02:06Z</time></trkpt>
+      <trkpt lat="59.434110" lon="24.745070"><time>2025-01-01T10:02:08Z</time></trkpt>
+      <trkpt lat="59.433990" lon="24.745260"><time>2025-01-01T10:02:10Z</time></trkpt>
+    </trkseg>
+  </trk>
+</gpx>
