@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Camera
 import android.location.Location
 import android.os.Build
@@ -64,8 +65,18 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.LayoutDirection
 
 class MainActivity : ComponentActivity() {
     companion object {
@@ -74,11 +85,17 @@ class MainActivity : ComponentActivity() {
         const val LOCATION_INTENT_ACTION = "ee.taltech.gmapapp.location"
         const val LOCATION_INTENT_EXTRA_LOCATION = "location"
     }
+
     private val vm by viewModels<LocationViewModel>(
         factoryProducer = {
             object : ViewModelProvider.Factory {
-                override fun <T : ViewModel> create(modelClass: Class<T>) : T {
-                    return LocationViewModel(SharedLocationManager(applicationContext, GlobalScope)) as T
+                override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                    return LocationViewModel(
+                        SharedLocationManager(
+                            applicationContext,
+                            GlobalScope
+                        )
+                    ) as T
                 }
             }
         }
@@ -182,6 +199,7 @@ fun CompassView() {
                     azimuth = (az + 360) % 360
                 }
             }
+
             override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
         }
 
@@ -226,20 +244,28 @@ fun MapView(vm: LocationViewModel, modifier: Modifier = Modifier) {
     var isMapLoaded by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
-    val fusedLocationClient by remember { mutableStateOf(LocationServices.getFusedLocationProviderClient(context)) }
+    val fusedLocationClient by remember {
+        mutableStateOf(
+            LocationServices.getFusedLocationProviderClient(
+                context
+            )
+        )
+    }
 
 
 
     if (isMapLoaded) {
         fusedLocationClient.lastLocation.addOnSuccessListener { lastLocation ->
-            cameraPositionState.move(
-                CameraUpdateFactory.newLatLng(
-                    LatLng(
-                        lastLocation.latitude,
-                        lastLocation.longitude
+            lastLocation?.let {
+                cameraPositionState.move(
+                    CameraUpdateFactory.newLatLng(
+                        LatLng(
+                            lastLocation.latitude,
+                            lastLocation.longitude
+                        )
                     )
                 )
-            )
+            }
         }
     }
 
@@ -254,78 +280,174 @@ fun MapView(vm: LocationViewModel, modifier: Modifier = Modifier) {
             )
         )
     }
-    Column(modifier = modifier.fillMaxSize()) {
-        Row(modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically)
-        {
-            Text("North-Up")
-            Text("Reset")
-            Text("Options")
-            CompassView()
+
+    val configuration = LocalConfiguration.current
+
+//    val isTablet = configuration.smallestScreenWidthDp >= 600
+
+    if (configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+        val insets = WindowInsets.safeDrawing.asPaddingValues()
+
+        Row(modifier = Modifier.fillMaxSize()) {
+
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .weight(1f)
+            ) {
+                GoogleMap(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .windowInsetsPadding(WindowInsets(0, 0, 0, 0)),
+                    cameraPositionState = cameraPositionState,
+                    onMapLoaded = { isMapLoaded = true },
+                    properties = MapProperties(
+                        isMyLocationEnabled = true
+                    ),
+                    uiSettings = MapUiSettings(
+                        myLocationButtonEnabled = true
+                    )
+                ) {}
+                if (!isMapLoaded) {
+                    Box(
+                        modifier = modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator()
+                    }
+                }
+            }
+
+            Column(
+                modifier = Modifier
+                    .width(300.dp)
+                    .fillMaxHeight()
+                    .padding( start = 12.dp, end = 12.dp, top = 12.dp, bottom = 12.dp )
+                    .padding(
+                        end = insets.calculateRightPadding(LayoutDirection.Ltr)    // ← ADD THIS
+                    ),
+                verticalArrangement = Arrangement.Center
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                )
+                {
+                    Text("North-Up")
+                    Text("Reset")
+                    Text("Options")
+                    CompassView()
+                }
+                Spacer(modifier = Modifier.height(16.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.Top
+                ) {
+                    // SECTION 1 - Session / Start / Stop
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Button(onClick = { /* Start/Stop later */ }) { Text("Start") }
+                        Text("15 000 m")     // total distance
+                        Text("1:35:47")      // total time
+                        Text("8:45 /km")     // pace
+                    }
+
+                    // SECTION 2 - Checkpoint
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Button(onClick = { /* Add CP */ }) { Text("CP") }
+                        Text("1500 m")       // distance from CP
+                        Text("1200 m")       // direct line distance from CP
+                        Text("6:37 /km")     // pace since CP
+                    }
+
+                    // SECTION 3 - Waypoint (replaces previous)
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Button(onClick = { /* Add WP */ }) { Text("WP") }
+                        Text("783 m")        // distance from WP
+                        Text("478 m")        // direct line distance from WP
+                        Text("7:35 /km")     // pace since WP
+                    }
+                }
+            }
 
         }
-        Box(modifier = Modifier.weight(1f)) {
-            GoogleMap(
-                modifier = modifier.fillMaxSize(),
-                cameraPositionState = cameraPositionState,
-                onMapLoaded = { isMapLoaded = true },
-                properties = MapProperties(
-                    isMyLocationEnabled = true
-                ),
-                uiSettings = MapUiSettings(
-                    myLocationButtonEnabled = true
-                )
-            ) {}
-            if (!isMapLoaded) {
-                Box(
+    } else {
+        Column(modifier = modifier.fillMaxSize()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            )
+            {
+                Text("North-Up")
+                Text("Reset")
+                Text("Options")
+                CompassView()
+
+            }
+            Box(modifier = Modifier.weight(1f)) {
+                GoogleMap(
                     modifier = modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator()
+                    cameraPositionState = cameraPositionState,
+                    onMapLoaded = { isMapLoaded = true },
+                    properties = MapProperties(
+                        isMyLocationEnabled = true
+                    ),
+                    uiSettings = MapUiSettings(
+                        myLocationButtonEnabled = true
+                    )
+                ) {}
+                if (!isMapLoaded) {
+                    Box(
+                        modifier = modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator()
+                    }
+                }
+            }
+            Row(
+                modifier = Modifier
+                    .padding(
+                        start = 12.dp,
+                        end = 12.dp,
+                        top = 0.dp,
+                        bottom = 12.dp
+                    )
+                    .fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // SECTION 1 - Session / Start / Stop
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Button(onClick = { /* Start/Stop later */ }) { Text("Start") }
+                    Text("15 000 m")     // total distance
+                    Text("1:35:47")      // total time
+                    Text("8:45 /km")     // pace
+                }
+
+                // SECTION 2 - Checkpoint
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Button(onClick = { /* Add CP */ }) { Text("CP") }
+                    Text("1500 m")       // distance from CP
+                    Text("1200 m")       // direct line distance from CP
+                    Text("6:37 /km")     // pace since CP
+                }
+
+                // SECTION 3 - Waypoint (replaces previous)
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Button(onClick = { /* Add WP */ }) { Text("WP") }
+                    Text("783 m")        // distance from WP
+                    Text("478 m")        // direct line distance from WP
+                    Text("7:35 /km")     // pace since WP
                 }
             }
         }
-        Row(
-            modifier = Modifier
-                .padding(
-                    start = 12.dp,
-                    end = 12.dp,
-                    top = 0.dp,
-                    bottom = 12.dp
-                )
-                .fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // SECTION 1 - Session / Start / Stop
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Button(onClick = { /* Start/Stop later */ }) { Text("Start") }
-                Text("15 000 m")     // total distance
-                Text("1:35:47")      // total time
-                Text("8:45 /km")     // pace
-            }
-
-            // SECTION 2 - Checkpoint
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Button(onClick = { /* Add CP */ }) { Text("CP") }
-                Text("1500 m")       // distance from CP
-                Text("1200 m")       // direct line distance from CP
-                Text("6:37 /km")     // pace since CP
-            }
-
-            // SECTION 3 - Waypoint (replaces previous)
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Button(onClick = { /* Add WP */ }) { Text("WP") }
-                Text("783 m")        // distance from WP
-                Text("478 m")        // direct line distance from WP
-                Text("7:35 /km")     // pace since WP
-            }
-        }
     }
-
 
 
 }
