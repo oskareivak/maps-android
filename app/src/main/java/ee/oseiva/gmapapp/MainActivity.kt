@@ -74,9 +74,14 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.LayoutDirection
+import com.google.android.gms.maps.model.BitmapDescriptorFactory
+import com.google.maps.android.compose.Marker
+import com.google.maps.android.compose.MarkerState
+import com.google.maps.android.compose.Polyline
 
 class MainActivity : ComponentActivity() {
     companion object {
@@ -85,12 +90,11 @@ class MainActivity : ComponentActivity() {
         const val LOCATION_INTENT_ACTION = "ee.taltech.gmapapp.location"
         const val LOCATION_INTENT_EXTRA_LOCATION = "location"
     }
-
-    private val vm by viewModels<LocationViewModel>(
+    private val vm by viewModels<SessionViewModel>(
         factoryProducer = {
             object : ViewModelProvider.Factory {
                 override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                    return LocationViewModel(
+                    return SessionViewModel(
                         SharedLocationManager(
                             applicationContext,
                             GlobalScope
@@ -137,7 +141,7 @@ class MainActivity : ComponentActivity() {
 
 @OptIn(ExperimentalPermissionsApi::class)
 @Composable
-fun PermissionCheckView(vm: LocationViewModel, modifier: Modifier = Modifier) {
+fun PermissionCheckView(vm: SessionViewModel, modifier: Modifier = Modifier) {
 
     val permissionStates = rememberMultiplePermissionsState(
         listOf(
@@ -235,13 +239,15 @@ fun CompassView() {
 
 @SuppressLint("MissingPermission")
 @Composable
-fun MapView(vm: LocationViewModel, modifier: Modifier = Modifier) {
+fun MapView(vm: SessionViewModel, modifier: Modifier = Modifier) {
     val defaultLocation = LatLng(59.39544842790086, 24.66412190495401)
     val cameraPositionState = rememberCameraPositionState {
         position = CameraPosition.fromLatLngZoom(defaultLocation, 15f)
     }
 
     var isMapLoaded by remember { mutableStateOf(false) }
+
+    val isSessionOngoing = vm.sessionOngoing.collectAsState().value
 
     val context = LocalContext.current
     val fusedLocationClient by remember {
@@ -269,7 +275,7 @@ fun MapView(vm: LocationViewModel, modifier: Modifier = Modifier) {
         }
     }
 
-    val location = vm.getLocation().collectAsState(initial = null)
+    val location = vm.currentLocation.collectAsState(initial = null)
     if (location.value != null && isMapLoaded) {
         cameraPositionState.move(
             CameraUpdateFactory.newLatLng(
@@ -285,10 +291,11 @@ fun MapView(vm: LocationViewModel, modifier: Modifier = Modifier) {
 
 //    val isTablet = configuration.smallestScreenWidthDp >= 600
 
+    //    =============== LANDSCAPE MODE: ===============
     if (configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
         val insets = WindowInsets.safeDrawing.asPaddingValues()
 
-        Row(modifier = Modifier.fillMaxSize()) {
+        Row(modifier = Modifier.fillMaxSize()) { // might have to change to modifier, if Modifier causes problems
 
             Box(
                 modifier = Modifier
@@ -307,7 +314,32 @@ fun MapView(vm: LocationViewModel, modifier: Modifier = Modifier) {
                     uiSettings = MapUiSettings(
                         myLocationButtonEnabled = true
                     )
-                ) {}
+                ) {
+                    val path = vm.pathPoints.collectAsState().value
+                    if (path.size > 1) {
+                        Polyline(
+                            points = path.map { LatLng(it.latitude, it.longitude) },
+                            color = Color.Blue,
+                            width = 5f
+                        )
+                    }
+
+                    vm.checkpoints.collectAsState().value.forEach { cp ->
+                        Marker(
+                            state = MarkerState(position = LatLng(cp.latitude, cp.longitude)),
+                            title = "CP",
+                            icon = BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_AZURE)
+                        )
+                    }
+
+                    vm.waypoint.collectAsState().value?.let { wp ->
+                        Marker(
+                            state = MarkerState(position = LatLng(wp.latitude, wp.longitude)),
+                            title = "WP",
+                            icon = BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_ORANGE)
+                        )
+                    }
+                }
                 if (!isMapLoaded) {
                     Box(
                         modifier = modifier.fillMaxSize(),
@@ -348,32 +380,50 @@ fun MapView(vm: LocationViewModel, modifier: Modifier = Modifier) {
                 ) {
                     // SECTION 1 - Session / Start / Stop
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Button(onClick = { /* Start/Stop later */ }) { Text("Start") }
-                        Text("15 000 m")     // total distance
-                        Text("1:35:47")      // total time
+                        if (!isSessionOngoing) {
+                            Button(
+                                onClick = { vm.startSession() }
+                            ) { Text("Start") }
+                        } else {
+                            Button(
+                                onClick = { vm.stopSession() }
+                            ) { Text("Stop") }
+                        }
+                        Text("%.1f m".format(vm.totalDistance.collectAsState().value))     // total distance
+                        Text(vm.totalSessionDuration.collectAsState().value)      // total time
                         Text("8:45 /km")     // pace
                     }
 
                     // SECTION 2 - Checkpoint
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Button(onClick = { /* Add CP */ }) { Text("CP") }
-                        Text("1500 m")       // distance from CP
-                        Text("1200 m")       // direct line distance from CP
+                        Button(onClick = {
+                            if (isSessionOngoing && location.value != null) {
+                                vm.addCheckpoint(location.value!!)
+                            }
+                        }) { Text("CP") }
+                        Text("%.1f m".format(vm.distanceFromCP.collectAsState().value))       // distance from CP
+                        Text("%.1f m".format(vm.distanceFromCPDirect.collectAsState().value))       // direct line distance from CP
                         Text("6:37 /km")     // pace since CP
                     }
 
                     // SECTION 3 - Waypoint (replaces previous)
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Button(onClick = { /* Add WP */ }) { Text("WP") }
-                        Text("783 m")        // distance from WP
-                        Text("478 m")        // direct line distance from WP
+                        Button(onClick = {
+                            if (isSessionOngoing && location.value != null) {
+                                vm.addWaypoint(location.value!!)
+                            }
+                        }) { Text("WP") }
+                        Text("%.1f m".format(vm.distanceFromWP.collectAsState().value))       // distance from WP
+                        Text("%.1f m".format(vm.distanceFromWPDirect.collectAsState().value))        // direct line distance from WP
                         Text("7:35 /km")     // pace since WP
                     }
                 }
             }
 
         }
-    } else {
+    }
+//    =============== PORTRAIT MODE: ===============
+    else {
         Column(modifier = modifier.fillMaxSize()) {
             Row(
                 modifier = Modifier
@@ -400,7 +450,32 @@ fun MapView(vm: LocationViewModel, modifier: Modifier = Modifier) {
                     uiSettings = MapUiSettings(
                         myLocationButtonEnabled = true
                     )
-                ) {}
+                ) {
+                    val path = vm.pathPoints.collectAsState().value
+                    if (path.size > 1) {
+                        Polyline(
+                            points = path.map { LatLng(it.latitude, it.longitude) },
+                            color = Color.Blue,
+                            width = 5f
+                        )
+                    }
+
+                    vm.checkpoints.collectAsState().value.forEach { cp ->
+                        Marker(
+                            state = MarkerState(position = LatLng(cp.latitude, cp.longitude)),
+                            title = "CP",
+                            icon = BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_AZURE)
+                        )
+                    }
+
+                    vm.waypoint.collectAsState().value?.let { wp ->
+                        Marker(
+                            state = MarkerState(position = LatLng(wp.latitude, wp.longitude)),
+                            title = "WP",
+                            icon = BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_ORANGE)
+                        )
+                    }
+                }
                 if (!isMapLoaded) {
                     Box(
                         modifier = modifier.fillMaxSize(),
@@ -424,25 +499,41 @@ fun MapView(vm: LocationViewModel, modifier: Modifier = Modifier) {
             ) {
                 // SECTION 1 - Session / Start / Stop
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Button(onClick = { /* Start/Stop later */ }) { Text("Start") }
-                    Text("15 000 m")     // total distance
-                    Text("1:35:47")      // total time
+                    if (!isSessionOngoing) {
+                        Button(
+                            onClick = { vm.startSession() }
+                        ) { Text("Start") }
+                    } else {
+                        Button(
+                            onClick = { vm.stopSession() }
+                        ) { Text("Stop") }
+                    }
+                    Text("%.1f m".format(vm.totalDistance.collectAsState().value))     // total distance
+                    Text(vm.totalSessionDuration.collectAsState().value)      // total time
                     Text("8:45 /km")     // pace
                 }
 
                 // SECTION 2 - Checkpoint
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Button(onClick = { /* Add CP */ }) { Text("CP") }
-                    Text("1500 m")       // distance from CP
-                    Text("1200 m")       // direct line distance from CP
+                    Button(onClick = {
+                        if (isSessionOngoing && location.value != null) {
+                            vm.addCheckpoint(location.value!!)
+                        }
+                    }) { Text("CP") }
+                    Text("%.1f m".format(vm.distanceFromCP.collectAsState().value))       // distance from CP
+                    Text("%.1f m".format(vm.distanceFromCPDirect.collectAsState().value))       // direct line distance from CP
                     Text("6:37 /km")     // pace since CP
                 }
 
                 // SECTION 3 - Waypoint (replaces previous)
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Button(onClick = { /* Add WP */ }) { Text("WP") }
-                    Text("783 m")        // distance from WP
-                    Text("478 m")        // direct line distance from WP
+                    Button(onClick = {
+                        if (isSessionOngoing && location.value != null) {
+                            vm.addWaypoint(location.value!!)
+                        }
+                    }) { Text("WP") }
+                    Text("%.1f m".format(vm.distanceFromWP.collectAsState().value))       // distance from WP
+                    Text("%.1f m".format(vm.distanceFromWPDirect.collectAsState().value))        // direct line distance from WP
                     Text("7:35 /km")     // pace since WP
                 }
             }
