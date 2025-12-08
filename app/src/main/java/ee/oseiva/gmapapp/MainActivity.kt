@@ -1,11 +1,14 @@
 package ee.oseiva.gmapapp
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Camera
 import android.location.Location
@@ -61,6 +64,8 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.view.View
+import android.widget.RemoteViews
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.graphicsLayer
@@ -90,20 +95,8 @@ class MainActivity : ComponentActivity() {
         const val LOCATION_INTENT_ACTION = "ee.taltech.gmapapp.location"
         const val LOCATION_INTENT_EXTRA_LOCATION = "location"
     }
-    private val vm by viewModels<SessionViewModel>(
-        factoryProducer = {
-            object : ViewModelProvider.Factory {
-                override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                    return SessionViewModel(
-                        SharedLocationManager(
-                            applicationContext,
-                            GlobalScope
-                        )
-                    ) as T
-                }
-            }
-        }
-    )
+
+    private val vm by viewModels<SessionViewModel>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -382,11 +375,21 @@ fun MapView(vm: SessionViewModel, modifier: Modifier = Modifier) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         if (!isSessionOngoing) {
                             Button(
-                                onClick = { vm.startSession() }
+                                onClick = {
+                                    vm.startSession()
+                                    val intent = Intent(context, LocationService::class.java)
+                                    intent.action = LocationService.ACTION_START
+                                    context.startForegroundService(intent)
+                                }
                             ) { Text("Start") }
                         } else {
                             Button(
-                                onClick = { vm.stopSession() }
+                                onClick = {
+                                    vm.stopSession()
+                                    val intent = Intent(context, LocationService::class.java)
+                                    intent.action = LocationService.ACTION_STOP
+                                    context.startService(intent)
+                                }
                             ) { Text("Stop") }
                         }
                         Text("%.1f m".format(vm.totalDistance.collectAsState().value))     // total distance
@@ -398,7 +401,12 @@ fun MapView(vm: SessionViewModel, modifier: Modifier = Modifier) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Button(onClick = {
                             if (isSessionOngoing && location.value != null) {
-                                vm.addCheckpoint(location.value!!)
+                                vm.addCheckpoint()
+
+                                // Tell Service to reset CP distance
+                                val intent = Intent(context, LocationService::class.java)
+                                intent.action = LocationService.ACTION_ADD_CP
+                                context.startService(intent)
                             }
                         }) { Text("CP") }
                         Text("%.1f m".format(vm.distanceFromCP.collectAsState().value))       // distance from CP
@@ -410,7 +418,12 @@ fun MapView(vm: SessionViewModel, modifier: Modifier = Modifier) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Button(onClick = {
                             if (isSessionOngoing && location.value != null) {
-                                vm.addWaypoint(location.value!!)
+                                vm.addWaypoint()
+
+                                // Tell Service to reset WP distance
+                                val intent = Intent(context, LocationService::class.java)
+                                intent.action = LocationService.ACTION_ADD_WP
+                                context.startService(intent)
                             }
                         }) { Text("WP") }
                         Text("%.1f m".format(vm.distanceFromWP.collectAsState().value))       // distance from WP
@@ -501,11 +514,21 @@ fun MapView(vm: SessionViewModel, modifier: Modifier = Modifier) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     if (!isSessionOngoing) {
                         Button(
-                            onClick = { vm.startSession() }
+                            onClick = {
+                                vm.startSession()
+                                val intent = Intent(context, LocationService::class.java)
+                                intent.action = LocationService.ACTION_START
+                                context.startForegroundService(intent)
+                            }
                         ) { Text("Start") }
                     } else {
                         Button(
-                            onClick = { vm.stopSession() }
+                            onClick = {
+                                vm.stopSession()
+                                val intent = Intent(context, LocationService::class.java)
+                                intent.action = LocationService.ACTION_STOP
+                                context.startService(intent)
+                            }
                         ) { Text("Stop") }
                     }
                     Text("%.1f m".format(vm.totalDistance.collectAsState().value))     // total distance
@@ -517,7 +540,12 @@ fun MapView(vm: SessionViewModel, modifier: Modifier = Modifier) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Button(onClick = {
                         if (isSessionOngoing && location.value != null) {
-                            vm.addCheckpoint(location.value!!)
+                            vm.addCheckpoint()
+
+                            // Tell Service to reset CP distance
+                            val intent = Intent(context, LocationService::class.java)
+                            intent.action = LocationService.ACTION_ADD_CP
+                            context.startService(intent)
                         }
                     }) { Text("CP") }
                     Text("%.1f m".format(vm.distanceFromCP.collectAsState().value))       // distance from CP
@@ -529,7 +557,12 @@ fun MapView(vm: SessionViewModel, modifier: Modifier = Modifier) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Button(onClick = {
                         if (isSessionOngoing && location.value != null) {
-                            vm.addWaypoint(location.value!!)
+                            vm.addWaypoint()
+
+                            // Tell Service to reset WP distance
+                            val intent = Intent(context, LocationService::class.java)
+                            intent.action = LocationService.ACTION_ADD_WP
+                            context.startService(intent)
                         }
                     }) { Text("WP") }
                     Text("%.1f m".format(vm.distanceFromWP.collectAsState().value))       // distance from WP
