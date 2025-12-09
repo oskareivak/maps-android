@@ -17,7 +17,7 @@ interface GpsSessionDao {
     suspend fun upsert(gpsSession: GpsSession)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    fun insert(vararg gpsSession: GpsSession)
+    fun insert(vararg gpsSession: GpsSession): Int
 
     @Update
     fun update(vararg gpsSession: GpsSession)

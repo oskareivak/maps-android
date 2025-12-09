@@ -20,6 +20,7 @@ import com.google.android.gms.location.LocationRequest
 import com.google.android.gms.location.LocationResult
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
+import ee.oseiva.gmapapp.dal.AppDatabase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -39,6 +40,10 @@ class LocationService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+
+        val db = AppDatabase.getInstance(applicationContext)
+        SessionRepository.setDatabase(db)
+
         fusedLocationClient = LocationServices.getFusedLocationProviderClient(this)
     }
 

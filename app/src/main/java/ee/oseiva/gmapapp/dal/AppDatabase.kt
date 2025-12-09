@@ -1,6 +1,8 @@
 package ee.oseiva.gmapapp.dal
 
+import android.content.Context
 import androidx.room.Database
+import androidx.room.Room
 import androidx.room.RoomDatabase
 import ee.oseiva.gmapapp.domain.GpsLocation
 import ee.oseiva.gmapapp.domain.GpsLocationType
@@ -20,4 +22,22 @@ abstract class AppDatabase : RoomDatabase() {
     abstract val gpsLocationTypeDao: GpsLocationTypeDao
     abstract val gpsSessionDao: GpsSessionDao
     abstract val gpsSessionTypeDao: GpsSessionTypeDao
+
+    companion object {
+        @Volatile
+        private var INSTANCE: AppDatabase? = null
+
+        fun getInstance(context: Context): AppDatabase {
+            return INSTANCE ?: synchronized(this) {
+                Room.databaseBuilder(
+                    context.applicationContext,
+                    AppDatabase::class.java,
+                    "sportmap.db"
+                )
+                    .fallbackToDestructiveMigration()
+                    .build()
+                    .also { INSTANCE = it }
+            }
+        }
+    }
 }

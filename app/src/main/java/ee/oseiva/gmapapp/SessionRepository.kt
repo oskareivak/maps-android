@@ -1,6 +1,9 @@
 package ee.oseiva.gmapapp
 
 import android.location.Location
+import ee.oseiva.gmapapp.dal.AppDatabase
+import ee.oseiva.gmapapp.domain.GpsLocation
+import ee.oseiva.gmapapp.domain.GpsSession
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -8,9 +11,19 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.time.Instant
+import java.time.LocalDateTime
 import java.util.concurrent.TimeUnit
 
 object SessionRepository {
+
+    private var db: AppDatabase? = null
+
+    fun setDatabase(database: AppDatabase) {
+        this.db = database
+    }
+
+    private var currentSessionId: Int = 0
 
     private val _currentLocation = MutableStateFlow<Location?>(null)
     val currentLocation = _currentLocation.asStateFlow()
@@ -53,6 +66,22 @@ object SessionRepository {
         resetData()
         sessionStartTime = System.currentTimeMillis()
 
+        // Database
+        CoroutineScope(Dispatchers.IO).launch {
+            val newSession = GpsSession(
+                name = "My Run ${LocalDateTime.now()}",
+                description = "Running in the forest",
+                recordedAt = Instant.now().toString(),
+                duration = 0.0, speed = 0.0, distance = 0.0,
+                climb = 0.0, descent = 0.0, paceMin = 0.0, paceMax = 0.0,
+                gpsSessionTypeId = "00000000-0000-0000-0000-000000000001"
+            )
+            // Save the ID so we can add points to this specific session later
+            currentSessionId = db?.gpsSessionDao?.insert(newSession) ?: 0
+        }
+
+
+        // Timer
         timerJob?.cancel()
         timerJob = scope.launch {
             while (_isSessionOngoing.value) {
@@ -66,6 +95,13 @@ object SessionRepository {
     fun stopSession() {
         _isSessionOngoing.value = false
         timerJob?.cancel()
+
+        CoroutineScope(Dispatchers.IO).launch {
+            if (currentSessionId != 0) {
+                // TODO: add necessary database operations
+                currentSessionId = 0
+            }
+        }
     }
 
     fun resetData() {
@@ -124,6 +160,22 @@ object SessionRepository {
 
             val currentWPSessionDuration = System.currentTimeMillis() - WPStartTime
             paceSinceWP.value = getPace(currentWPSessionDuration, distanceFromWP.value)
+        }
+
+        CoroutineScope(Dispatchers.IO).launch {
+            if (currentSessionId != 0) {
+                val point = GpsLocation(
+                    sessionId = currentSessionId,
+                    recordedAt = Instant.now().toString(),
+                    latitude = location.latitude,
+                    longitude = location.longitude,
+                    accuracy = location.accuracy.toDouble(),
+                    altitude = location.altitude,
+                    verticalAccuracy = 0.0,
+                    gpsLocationTypeId = "00000000-0000-0000-0000-000000000001"
+                )
+                db?.gpsLocationDao?.insert(point)
+            }
         }
     }
 

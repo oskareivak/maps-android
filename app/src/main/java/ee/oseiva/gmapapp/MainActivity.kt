@@ -87,6 +87,7 @@ import com.google.android.gms.maps.model.BitmapDescriptorFactory
 import com.google.maps.android.compose.Marker
 import com.google.maps.android.compose.MarkerState
 import com.google.maps.android.compose.Polyline
+import ee.oseiva.gmapapp.dal.AppDatabase
 
 class MainActivity : ComponentActivity() {
     companion object {
@@ -96,12 +97,17 @@ class MainActivity : ComponentActivity() {
         const val LOCATION_INTENT_EXTRA_LOCATION = "location"
     }
 
+    private val db by lazy {
+        AppDatabase.getInstance(applicationContext)
+    }
+
     private val vm by viewModels<SessionViewModel>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         createNotificationChannel()
+        SessionRepository.setDatabase(db)
 
         setContent {
             GMapAppTheme {
