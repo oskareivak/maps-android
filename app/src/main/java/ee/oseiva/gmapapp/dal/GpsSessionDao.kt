@@ -1,0 +1,33 @@
+package ee.oseiva.gmapapp.dal
+
+import androidx.room.Dao
+import androidx.room.Delete
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Update
+import androidx.room.Upsert
+import ee.oseiva.gmapapp.domain.GpsSession
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface GpsSessionDao {
+
+    @Upsert
+    suspend fun upsert(gpsSession: GpsSession)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    fun insert(vararg gpsSession: GpsSession)
+
+    @Update
+    fun update(vararg gpsSession: GpsSession)
+
+    @Delete
+    fun delete(vararg gpsSession: GpsSession)
+
+    @Query("SELECT * FROM gpsSession")
+    fun getAll(): Flow<List<GpsSession>>
+
+    @Query("SELECT * FROM gpsSession WHERE isSynced = 0")
+    suspend fun getUnsyncedSessions(): List<GpsSession>
+}
