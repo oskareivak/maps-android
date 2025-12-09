@@ -12,13 +12,6 @@
         android:gravity="center"
         android:orientation="vertical">
         <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="TOTAL"
-            android:textSize="10sp"
-            android:textStyle="bold"
-            android:textColor="@android:color/black" />
-        <TextView
             android:id="@+id/tvTotalDist"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -31,6 +24,7 @@
             android:layout_height="wrap_content"
             android:text="00:00:00"
             android:textSize="12sp"
+            android:textStyle="bold"
             android:textColor="@android:color/black" />
     </LinearLayout>
 
@@ -45,15 +39,24 @@
         android:layout_weight="1"
         android:gravity="center"
         android:orientation="vertical">
+        <Button
+            android:id="@+id/btnAddCp"
+            android:layout_width="wrap_content"
+            android:layout_height="30dp"
+            android:text="SET CP"
+            android:textSize="10sp"
+            android:padding="0dp"
+            android:backgroundTint="@android:color/holo_blue_dark"
+            android:textColor="@android:color/white"/>
         <TextView
+            android:id="@+id/tvCpDist"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="CP"
-            android:textSize="10sp"
+            android:text="0 m"
             android:textStyle="bold"
             android:textColor="@android:color/black" />
         <TextView
-            android:id="@+id/tvCpDist"
+            android:id="@+id/tvCpDistDirect"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="0 m"
@@ -72,15 +75,24 @@
         android:layout_weight="1"
         android:gravity="center"
         android:orientation="vertical">
+        <Button
+            android:id="@+id/btnAddWp"
+            android:layout_width="wrap_content"
+            android:layout_height="30dp"
+            android:text="SET WP"
+            android:textSize="10sp"
+            android:padding="0dp"
+            android:backgroundTint="@android:color/holo_orange_dark"
+            android:textColor="@android:color/white"/>
         <TextView
+            android:id="@+id/tvWpDist"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="WP"
-            android:textSize="10sp"
+            android:text="0 m"
             android:textStyle="bold"
             android:textColor="@android:color/black" />
         <TextView
-            android:id="@+id/tvWpDist"
+            android:id="@+id/tvWpDistDirect"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="0 m"
