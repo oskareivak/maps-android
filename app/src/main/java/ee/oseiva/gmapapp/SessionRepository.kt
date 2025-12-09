@@ -27,6 +27,10 @@ object SessionRepository {
     val totalDistance = MutableStateFlow(0f)
     val totalSessionDuration = MutableStateFlow("00:00:00")
 
+    val paceSinceSessionStart = MutableStateFlow("0:00")
+    val paceSinceCP = MutableStateFlow("0:00")
+    val paceSinceWP = MutableStateFlow("0:00")
+
     val distanceFromCP = MutableStateFlow(0f)
     val distanceFromCPDirect = MutableStateFlow(0f)
     val distanceFromWP = MutableStateFlow(0f)
@@ -36,6 +40,8 @@ object SessionRepository {
     val isSessionOngoing = _isSessionOngoing.asStateFlow()
 
     private var sessionStartTime = 0L
+    private var CPStartTime = 0L
+    private var WPStartTime = 0L
     private var timerJob: Job? = null
     private val scope = CoroutineScope(Dispatchers.Main)
 
@@ -69,8 +75,15 @@ object SessionRepository {
         _currentLocation.value = null
         totalDistance.value = 0f
         distanceFromCP.value = 0f
+        distanceFromCPDirect.value = 0f
         distanceFromWP.value = 0f
+        distanceFromWPDirect.value = 0f
         totalSessionDuration.value = "00:00:00"
+        paceSinceSessionStart.value = "0:00"
+        paceSinceCP.value = "0:00"
+        paceSinceWP.value = "0:00"
+        CPStartTime = 0L
+        WPStartTime = 0L
     }
 
     // Called by LocationService when GPS updates
@@ -97,6 +110,20 @@ object SessionRepository {
             waypoint.value?.let { wp ->
                 distanceFromWPDirect.value = wp.distanceTo(location)
             }
+
+//            If we don't want pace to grow when no movement, then:
+//            if (prevLoc != location) {
+//
+//            }
+            // Update pace
+            val currentSessionDuration = System.currentTimeMillis() - sessionStartTime
+            paceSinceSessionStart.value = getPace(currentSessionDuration, totalDistance.value)
+
+            val currentCPSessionDuration = System.currentTimeMillis() - CPStartTime
+            paceSinceCP.value = getPace(currentCPSessionDuration, distanceFromCP.value)
+
+            val currentWPSessionDuration = System.currentTimeMillis() - WPStartTime
+            paceSinceWP.value = getPace(currentWPSessionDuration, distanceFromWP.value)
         }
     }
 
@@ -106,6 +133,8 @@ object SessionRepository {
                 _checkpoints.value = _checkpoints.value + loc
                 distanceFromCP.value = 0f
                 distanceFromCPDirect.value = 0f
+                CPStartTime = System.currentTimeMillis()
+                paceSinceCP.value = "0:00"
             }
         }
     }
@@ -116,6 +145,8 @@ object SessionRepository {
                 _waypoint.value = loc
                 distanceFromWP.value = 0f
                 distanceFromWPDirect.value = 0f
+                WPStartTime = System.currentTimeMillis()
+                paceSinceWP.value = "0:00"
             }
         }
     }
@@ -125,5 +156,24 @@ object SessionRepository {
         val m = TimeUnit.MILLISECONDS.toMinutes(millis) % 60
         val s = TimeUnit.MILLISECONDS.toSeconds(millis) % 60
         return String.format("%02d:%02d:%02d", h, m, s)
+    }
+
+    private fun getPace(durationMillis: Long, distanceMeters: Float): String {
+        // Avoid division by zero
+        if (distanceMeters <= 0f) return "0:00"
+
+        // 1. Calculate Seconds per Kilometer
+        // Formula: (Duration in Seconds) / (Distance in KM)
+        val distanceKm = distanceMeters / 1000f
+        val durationSeconds = durationMillis / 1000f
+
+        val secondsPerKm = durationSeconds / distanceKm
+
+        // 2. Convert to Minutes and Seconds
+        val paceMin = (secondsPerKm / 60).toInt()
+        val paceSec = (secondsPerKm % 60).toInt()
+
+        // 3. Format as MM:SS /km
+        return "%d:%02d".format(paceMin, paceSec)
     }
 }

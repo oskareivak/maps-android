@@ -394,7 +394,7 @@ fun MapView(vm: SessionViewModel, modifier: Modifier = Modifier) {
                         }
                         Text("%.1f m".format(vm.totalDistance.collectAsState().value))     // total distance
                         Text(vm.totalSessionDuration.collectAsState().value)      // total time
-                        Text("8:45 /km")     // pace
+                        Text(vm.paceSinceSessionStart.collectAsState().value)     // pace
                     }
 
                     // SECTION 2 - Checkpoint
@@ -411,7 +411,7 @@ fun MapView(vm: SessionViewModel, modifier: Modifier = Modifier) {
                         }) { Text("CP") }
                         Text("%.1f m".format(vm.distanceFromCP.collectAsState().value))       // distance from CP
                         Text("%.1f m".format(vm.distanceFromCPDirect.collectAsState().value))       // direct line distance from CP
-                        Text("6:37 /km")     // pace since CP
+                        Text(vm.paceSinceCP.collectAsState().value)
                     }
 
                     // SECTION 3 - Waypoint (replaces previous)
@@ -428,7 +428,7 @@ fun MapView(vm: SessionViewModel, modifier: Modifier = Modifier) {
                         }) { Text("WP") }
                         Text("%.1f m".format(vm.distanceFromWP.collectAsState().value))       // distance from WP
                         Text("%.1f m".format(vm.distanceFromWPDirect.collectAsState().value))        // direct line distance from WP
-                        Text("7:35 /km")     // pace since WP
+                        Text(vm.paceSinceWP.collectAsState().value)     // pace since WP
                     }
                 }
             }
@@ -533,7 +533,7 @@ fun MapView(vm: SessionViewModel, modifier: Modifier = Modifier) {
                     }
                     Text("%.1f m".format(vm.totalDistance.collectAsState().value))     // total distance
                     Text(vm.totalSessionDuration.collectAsState().value)      // total time
-                    Text("8:45 /km")     // pace
+                    Text(vm.paceSinceSessionStart.collectAsState().value)     // pace
                 }
 
                 // SECTION 2 - Checkpoint
@@ -550,7 +550,7 @@ fun MapView(vm: SessionViewModel, modifier: Modifier = Modifier) {
                     }) { Text("CP") }
                     Text("%.1f m".format(vm.distanceFromCP.collectAsState().value))       // distance from CP
                     Text("%.1f m".format(vm.distanceFromCPDirect.collectAsState().value))       // direct line distance from CP
-                    Text("6:37 /km")     // pace since CP
+                    Text(vm.paceSinceCP.collectAsState().value)     // pace since CP
                 }
 
                 // SECTION 3 - Waypoint (replaces previous)
@@ -567,7 +567,7 @@ fun MapView(vm: SessionViewModel, modifier: Modifier = Modifier) {
                     }) { Text("WP") }
                     Text("%.1f m".format(vm.distanceFromWP.collectAsState().value))       // distance from WP
                     Text("%.1f m".format(vm.distanceFromWPDirect.collectAsState().value))        // direct line distance from WP
-                    Text("7:35 /km")     // pace since WP
+                    Text(vm.paceSinceWP.collectAsState().value)     // pace since WP
                 }
             }
         }

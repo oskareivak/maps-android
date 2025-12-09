@@ -19,6 +19,9 @@ class SessionViewModel : ViewModel() {
     val waypoint = SessionRepository.waypoint
     val totalDistance = SessionRepository.totalDistance
     val totalSessionDuration = SessionRepository.totalSessionDuration
+    val paceSinceSessionStart = SessionRepository.paceSinceSessionStart
+    val paceSinceCP = SessionRepository.paceSinceCP
+    val paceSinceWP = SessionRepository.paceSinceWP
     val distanceFromCP = SessionRepository.distanceFromCP
 
     val distanceFromCPDirect = SessionRepository.distanceFromCPDirect

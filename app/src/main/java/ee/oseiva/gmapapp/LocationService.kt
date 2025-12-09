@@ -9,6 +9,7 @@ import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import android.os.Looper
+import android.se.omapi.Session
 import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -124,6 +125,9 @@ class LocationService : Service() {
         val distCpDir = SessionRepository.distanceFromCPDirect.value
         val distWp = SessionRepository.distanceFromWP.value
         val distWpDir = SessionRepository.distanceFromWPDirect.value
+        val sessionPace = SessionRepository.paceSinceSessionStart.value
+        val CPPace = SessionRepository.paceSinceCP.value
+        val WPPace = SessionRepository.paceSinceWP.value
 
         remoteViews.setTextViewText(R.id.tvTotalDist, "%.1f m".format(distTotal))
         remoteViews.setTextViewText(R.id.tvDuration, timeStr)
@@ -131,6 +135,9 @@ class LocationService : Service() {
         remoteViews.setTextViewText(R.id.tvCpDistDirect, "%.1f m".format(distCpDir))
         remoteViews.setTextViewText(R.id.tvWpDist, "%.1f m".format(distWp))
         remoteViews.setTextViewText(R.id.tvWpDistDirect, "%.1f m".format(distWpDir))
+        remoteViews.setTextViewText(R.id.tvSessionPace, sessionPace)
+        remoteViews.setTextViewText(R.id.tvCPPace, CPPace)
+        remoteViews.setTextViewText(R.id.tvWPPace, WPPace)
 
         val intentCp = Intent(this, LocationService::class.java).apply {
             action = ACTION_ADD_CP

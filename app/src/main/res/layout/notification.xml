@@ -23,7 +23,13 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="00:00:00"
-            android:textSize="12sp"
+            android:textStyle="bold"
+            android:textColor="@android:color/black" />
+        <TextView
+            android:id="@+id/tvSessionPace"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="0:00"
             android:textStyle="bold"
             android:textColor="@android:color/black" />
     </LinearLayout>
@@ -62,6 +68,13 @@
             android:text="0 m"
             android:textStyle="bold"
             android:textColor="@android:color/black" />
+        <TextView
+            android:id="@+id/tvCPPace"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="0:00"
+            android:textStyle="bold"
+            android:textColor="@android:color/black" />
     </LinearLayout>
 
     <ImageView
@@ -96,6 +109,13 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="0 m"
+            android:textStyle="bold"
+            android:textColor="@android:color/black" />
+        <TextView
+            android:id="@+id/tvWPPace"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="0:00"
             android:textStyle="bold"
             android:textColor="@android:color/black" />
     </LinearLayout>
