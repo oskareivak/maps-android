@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 import java.util.concurrent.TimeUnit
 
 object SessionRepository {
@@ -70,7 +71,7 @@ object SessionRepository {
         // Database
         CoroutineScope(Dispatchers.IO).launch {
             val newSession = GpsSession(
-                name = "My Run ${LocalDateTime.now()}",
+                name = "My Run ${LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd.mm.yy HH:mm:ss"))}",
                 description = "Running in the forest",
                 gpsSessionTypeId = "00000000-0000-0000-0000-000000000001",
                 recordedAt = Instant.now().toString(),

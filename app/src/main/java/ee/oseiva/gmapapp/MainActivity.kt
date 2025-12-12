@@ -47,6 +47,7 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.util.Log
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.Image
@@ -84,7 +85,9 @@ class MainActivity : ComponentActivity() {
         AppDatabase.getInstance(applicationContext)
     }
 
-    private val vm by viewModels<SessionViewModel>()
+    private val sessionVm by viewModels<SessionViewModel>()
+    private val historyVm by viewModels<HistoryViewModel>()
+
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -105,7 +108,7 @@ class MainActivity : ComponentActivity() {
 
                         composable("map") {
                             PermissionCheckView(
-                                vm = vm,
+                                vm = sessionVm,
                                 onOptionsClick = {
                                     // When "Options" is clicked, go to history
                                     navController.navigate("history")
@@ -115,9 +118,14 @@ class MainActivity : ComponentActivity() {
 
                         composable("history") {
                             HistoryView(
+                                vm = historyVm,
                                 onNavigateBack = {
                                     // Go back to map
                                     navController.popBackStack()
+                                },
+                                onSessionClick = { session ->
+                                    // TODO: Handle session click (open map detail view)
+                                    Log.d(TAG, "Clicked session: ${session.id}")
                                 }
                             )
                         }
