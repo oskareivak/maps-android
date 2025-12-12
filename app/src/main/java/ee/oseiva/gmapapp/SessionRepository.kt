@@ -1,5 +1,6 @@
 package ee.oseiva.gmapapp
 
+import android.annotation.SuppressLint
 import android.location.Location
 import ee.oseiva.gmapapp.dal.AppDatabase
 import ee.oseiva.gmapapp.domain.GpsLocation
@@ -71,13 +72,14 @@ object SessionRepository {
             val newSession = GpsSession(
                 name = "My Run ${LocalDateTime.now()}",
                 description = "Running in the forest",
+                gpsSessionTypeId = "00000000-0000-0000-0000-000000000001",
                 recordedAt = Instant.now().toString(),
-                duration = 0.0, speed = 0.0, distance = 0.0,
-                climb = 0.0, descent = 0.0, paceMin = 0.0, paceMax = 0.0,
-                gpsSessionTypeId = "00000000-0000-0000-0000-000000000001"
+                paceMin = 0.0,
+                paceMax = 0.0
             )
-            // Save the ID so we can add points to this specific session later
-            currentSessionId = db?.gpsSessionDao?.insert(newSession) ?: 0
+
+            // Remember session id
+            currentSessionId = (db?.gpsSessionDao?.insert(newSession) ?: 0L).toInt()
         }
 
 
@@ -151,6 +153,7 @@ object SessionRepository {
 //            if (prevLoc != location) {
 //
 //            }
+
             // Update pace
             val currentSessionDuration = System.currentTimeMillis() - sessionStartTime
             paceSinceSessionStart.value = getPace(currentSessionDuration, totalDistance.value)
@@ -187,7 +190,26 @@ object SessionRepository {
                 distanceFromCPDirect.value = 0f
                 CPStartTime = System.currentTimeMillis()
                 paceSinceCP.value = "0:00"
+
+                // Add to local DB
+                CoroutineScope(Dispatchers.IO).launch {
+                    if (currentSessionId != 0) {
+                        val point = GpsLocation(
+                            sessionId = currentSessionId,
+                            recordedAt = Instant.now().toString(),
+                            latitude = loc.latitude,
+                            longitude = loc.longitude,
+                            accuracy = loc.accuracy.toDouble(),
+                            altitude = loc.altitude,
+                            verticalAccuracy = 0.0,
+                            gpsLocationTypeId = "00000000-0000-0000-0000-000000000003"
+                        )
+                        db?.gpsLocationDao?.insert(point)
+                    }
+                }
             }
+
+
         }
     }
 
@@ -199,10 +221,13 @@ object SessionRepository {
                 distanceFromWPDirect.value = 0f
                 WPStartTime = System.currentTimeMillis()
                 paceSinceWP.value = "0:00"
+                // WPs do not get saved to DB. -
+                // https://courses.taltech.akaver.com/native/assignments/final
             }
         }
     }
 
+    @SuppressLint("DefaultLocale")
     private fun formatDuration(millis: Long): String {
         val h = TimeUnit.MILLISECONDS.toHours(millis)
         val m = TimeUnit.MILLISECONDS.toMinutes(millis) % 60
@@ -211,7 +236,6 @@ object SessionRepository {
     }
 
     private fun getPace(durationMillis: Long, distanceMeters: Float): String {
-        // Avoid division by zero
         if (distanceMeters <= 0f) return "0:00"
 
         // 1. Calculate Seconds per Kilometer

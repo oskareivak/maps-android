@@ -1,20 +1,12 @@
 package ee.oseiva.gmapapp
 
-import android.Manifest
 import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
-import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.content.res.Configuration
-import android.graphics.Camera
-import android.location.Location
-import android.os.Build
 import android.os.Bundle
-import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -31,7 +23,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,12 +32,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat.startForegroundService
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.rememberMultiplePermissionsState
-import com.google.accompanist.permissions.rememberPermissionState
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.model.CameraPosition
@@ -55,19 +42,12 @@ import com.google.maps.android.compose.GoogleMap
 import com.google.maps.android.compose.MapProperties
 import com.google.maps.android.compose.MapUiSettings
 import com.google.maps.android.compose.rememberCameraPositionState
-import ee.oseiva.gmapapp.MainActivity.Companion.LOCATION_INTENT_ACTION
-import ee.oseiva.gmapapp.MainActivity.Companion.LOCATION_INTENT_EXTRA_LOCATION
-import ee.oseiva.gmapapp.MainActivity.Companion.TAG
 import ee.oseiva.gmapapp.ui.theme.GMapAppTheme
-import kotlinx.coroutines.GlobalScope
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
-import android.view.View
-import android.widget.RemoteViews
 import androidx.compose.runtime.*
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Spacer
@@ -83,6 +63,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
 import com.google.android.gms.maps.model.BitmapDescriptorFactory
 import com.google.maps.android.compose.Marker
 import com.google.maps.android.compose.MarkerState
@@ -111,36 +94,61 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             GMapAppTheme {
+                val navController = rememberNavController()
+
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    PermissionCheckView(
-                        vm = vm,
+                    NavHost(
+                        navController = navController,
+                        startDestination = "map", // Start on the Map
                         modifier = Modifier.padding(innerPadding)
-                    )
+                    ) {
+
+                        composable("map") {
+                            PermissionCheckView(
+                                vm = vm,
+                                onOptionsClick = {
+                                    // When "Options" is clicked, go to history
+                                    navController.navigate("history")
+                                }
+                            )
+                        }
+
+                        composable("history") {
+                            HistoryView(
+                                onNavigateBack = {
+                                    // Go back to map
+                                    navController.popBackStack()
+                                }
+                            )
+                        }
+                    }
                 }
             }
         }
     }
 
     private fun createNotificationChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(
-                NOTIFICATION_CHANNEL_ID,
-                "Default channel",
-                NotificationManager.IMPORTANCE_LOW
-            );
-            channel.description = "Default channel for gmap app"
-            channel.setSound(null, null)
-            var notificationManager: NotificationManager =
-                getSystemService(Context.NOTIFICATION_SERVICE)
-                        as NotificationManager;
-            notificationManager.createNotificationChannel(channel)
-        }
+        val channel = NotificationChannel(
+            NOTIFICATION_CHANNEL_ID,
+            "Default channel",
+            NotificationManager.IMPORTANCE_LOW
+        );
+        channel.description = "Default channel for gmap app"
+        channel.setSound(null, null)
+        var notificationManager: NotificationManager =
+            getSystemService(Context.NOTIFICATION_SERVICE)
+                    as NotificationManager
+        notificationManager.createNotificationChannel(channel)
     }
 }
 
 @OptIn(ExperimentalPermissionsApi::class)
 @Composable
-fun PermissionCheckView(vm: SessionViewModel, modifier: Modifier = Modifier) {
+fun PermissionCheckView(
+    vm: SessionViewModel,
+    onOptionsClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
 
     val permissionStates = rememberMultiplePermissionsState(
         listOf(
@@ -162,7 +170,7 @@ fun PermissionCheckView(vm: SessionViewModel, modifier: Modifier = Modifier) {
 //        val serviceIntent = Intent(context.applicationContext, LocationService::class.java)
 //        context.startForegroundService(serviceIntent)
 
-        MapView(vm, modifier)
+        MapView(vm, onOptionsClick = onOptionsClick, modifier)
     } else {
         Column(
             modifier = modifier.fillMaxSize(),
@@ -236,9 +244,28 @@ fun CompassView() {
     }
 }
 
+@Composable
+fun SmallButton(text: String, onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        modifier = Modifier
+            .padding(2.dp)
+            .height(36.dp),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(
+            horizontal = 8.dp,
+            vertical = 0.dp
+        )
+    ) {
+        Text(
+            text,
+            style = androidx.compose.material3.MaterialTheme.typography.labelSmall
+        )
+    }
+}
+
 @SuppressLint("MissingPermission")
 @Composable
-fun MapView(vm: SessionViewModel, modifier: Modifier = Modifier) {
+fun MapView(vm: SessionViewModel, onOptionsClick: () -> Unit, modifier: Modifier = Modifier) {
     val defaultLocation = LatLng(59.39544842790086, 24.66412190495401)
     val cameraPositionState = rememberCameraPositionState {
         position = CameraPosition.fromLatLngZoom(defaultLocation, 15f)
@@ -353,7 +380,7 @@ fun MapView(vm: SessionViewModel, modifier: Modifier = Modifier) {
                 modifier = Modifier
                     .width(300.dp)
                     .fillMaxHeight()
-                    .padding( start = 12.dp, end = 12.dp, top = 12.dp, bottom = 12.dp )
+                    .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 12.dp)
                     .padding(
                         end = insets.calculateRightPadding(LayoutDirection.Ltr)    // ← ADD THIS
                     ),
@@ -365,9 +392,16 @@ fun MapView(vm: SessionViewModel, modifier: Modifier = Modifier) {
                     verticalAlignment = Alignment.CenterVertically
                 )
                 {
-                    Text("North-Up")
-                    Text("Reset")
-                    Text("Options")
+                    SmallButton(
+                        text = "North",
+                        onClick = { /* TODO */ })
+                    SmallButton(
+                        text = "Reset",
+                        onClick = { /* TODO */ })
+                    SmallButton(
+                        text = "Options",
+                        onClick = { onOptionsClick() })
+
                     CompassView()
                 }
                 Spacer(modifier = Modifier.height(16.dp))
@@ -452,9 +486,27 @@ fun MapView(vm: SessionViewModel, modifier: Modifier = Modifier) {
                 verticalAlignment = Alignment.CenterVertically
             )
             {
-                Text("North-Up")
-                Text("Reset")
-                Text("Options")
+                Button(
+                    onClick = {
+                        // TODO
+                    }
+                ) {
+                    Text("North-Up")
+                }
+                Button(
+                    onClick = {
+                        // TODO
+                    }
+                ) {
+                    Text("Reset")
+                }
+                Button(
+                    onClick = {
+                        onOptionsClick()
+                    }
+                ) {
+                    Text("Options")
+                }
                 CompassView()
 
             }

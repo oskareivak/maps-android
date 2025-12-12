@@ -19,7 +19,6 @@ import androidx.room.PrimaryKey
     indices = [Index("sessionId")]
 )
 data class GpsLocation(
-    // 1. Local Primary Key (Auto-generated for Room)
     @PrimaryKey(autoGenerate = true)
     val id: Int = 0,
 
