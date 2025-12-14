@@ -72,6 +72,9 @@ import com.google.maps.android.compose.Marker
 import com.google.maps.android.compose.MarkerState
 import com.google.maps.android.compose.Polyline
 import ee.oseiva.gmapapp.dal.AppDatabase
+import ee.oseiva.gmapapp.utility.TrackProcessor.processLocations
+import ee.oseiva.gmapapp.utility.TrackProcessor.processLocationsLive
+import ee.oseiva.gmapapp.utility.TrackProcessor.speedToColor
 
 class MainActivity : ComponentActivity() {
     companion object {
@@ -120,7 +123,6 @@ class MainActivity : ComponentActivity() {
                             HistoryView(
                                 vm = historyVm,
                                 onNavigateBack = {
-                                    // Go back to map
                                     navController.popBackStack()
                                 },
                                 onSessionClick = { session ->
@@ -349,14 +351,34 @@ fun MapView(vm: SessionViewModel, onOptionsClick: () -> Unit, modifier: Modifier
                         myLocationButtonEnabled = true
                     )
                 ) {
-                    val path = vm.pathPoints.collectAsState().value
-                    if (path.size > 1) {
-                        Polyline(
-                            points = path.map { LatLng(it.latitude, it.longitude) },
-                            color = Color.Blue,
-                            width = 5f
-                        )
+                    val mapPoints = processLocationsLive(vm.pathPoints.collectAsState().value)
+
+                    if (mapPoints.size > 1) {
+                        // Loop through segments from the second point onwards (i=1)
+                        for (i in 1 until mapPoints.size) {
+                            val startPoint = mapPoints[i - 1]
+                            val endPoint = mapPoints[i]
+
+                            // Calculate color based on speed of the segment end point
+                            val segmentColor = speedToColor(endPoint.speedMps)
+
+                            Polyline(
+                                points = listOf(startPoint.latLng, endPoint.latLng),
+                                color = segmentColor,
+                                width = 8f
+                            )
+                        }
                     }
+
+
+//                    val path = vm.pathPoints.collectAsState().value
+//                    if (path.size > 1) {
+//                        Polyline(
+//                            points = path.map { LatLng(it.latitude, it.longitude) },
+//                            color = Color.Blue,
+//                            width = 5f
+//                        )
+//                    }
 
                     vm.checkpoints.collectAsState().value.forEach { cp ->
                         Marker(
@@ -530,13 +552,32 @@ fun MapView(vm: SessionViewModel, onOptionsClick: () -> Unit, modifier: Modifier
                         myLocationButtonEnabled = true
                     )
                 ) {
-                    val path = vm.pathPoints.collectAsState().value
-                    if (path.size > 1) {
-                        Polyline(
-                            points = path.map { LatLng(it.latitude, it.longitude) },
-                            color = Color.Blue,
-                            width = 5f
-                        )
+//                    val path = vm.pathPoints.collectAsState().value
+//                    if (path.size > 1) {
+//                        Polyline(
+//                            points = path.map { LatLng(it.latitude, it.longitude) },
+//                            color = Color.Blue,
+//                            width = 5f
+//                        )
+//                    }
+
+                    val mapPoints = processLocationsLive(vm.pathPoints.collectAsState().value)
+
+                    if (mapPoints.size > 1) {
+                        // Loop through segments from the second point onwards (i=1)
+                        for (i in 1 until mapPoints.size) {
+                            val startPoint = mapPoints[i - 1]
+                            val endPoint = mapPoints[i]
+
+                            // Calculate color based on speed of the segment end point
+                            val segmentColor = speedToColor(endPoint.speedMps)
+
+                            Polyline(
+                                points = listOf(startPoint.latLng, endPoint.latLng),
+                                color = segmentColor,
+                                width = 8f
+                            )
+                        }
                     }
 
                     vm.checkpoints.collectAsState().value.forEach { cp ->

@@ -30,4 +30,17 @@ interface GpsSessionDao {
 
     @Query("SELECT * FROM gpsSession WHERE isSynced = 0")
     suspend fun getUnsyncedSessions(): List<GpsSession>
+
+    @Query("""
+        UPDATE gpsSession 
+        SET 
+            name = :newName, 
+            description = :newDescription 
+        WHERE id = :sessionId
+    """)
+    suspend fun updateNameAndDescription(
+        sessionId: Int,
+        newName: String,
+        newDescription: String
+    )
 }
