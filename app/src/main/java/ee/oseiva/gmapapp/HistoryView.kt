@@ -1,6 +1,5 @@
 package ee.oseiva.gmapapp
 
-import android.location.Location
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -51,13 +50,9 @@ import com.google.maps.android.compose.Marker
 import com.google.maps.android.compose.MarkerState
 import com.google.maps.android.compose.Polyline
 import com.google.maps.android.compose.rememberCameraPositionState
-import ee.oseiva.gmapapp.domain.GpsLocation
-import ee.oseiva.gmapapp.utility.TrackProcessor
 import ee.oseiva.gmapapp.utility.TrackProcessor.bitmapDescriptorFromVector
 import ee.oseiva.gmapapp.utility.TrackProcessor.processLocations
 import ee.oseiva.gmapapp.utility.TrackProcessor.speedToColor
-import java.time.Instant
-import java.time.temporal.ChronoUnit
 
 private const val PATH_LOCATION_TYPE_ID = "00000000-0000-0000-0000-000000000001"
 private const val CHECKPOINT_LOCATION_TYPE_ID = "00000000-0000-0000-0000-000000000003"
@@ -65,8 +60,7 @@ private const val CHECKPOINT_LOCATION_TYPE_ID = "00000000-0000-0000-0000-0000000
 @Composable
 fun HistoryView(
     vm: HistoryViewModel,
-    onNavigateBack: () -> Unit,
-    onSessionClick: (GpsSession) -> Unit
+    onNavigateBack: () -> Unit
 ) {
     val sessions by vm.getAllSessions().collectAsState()
 

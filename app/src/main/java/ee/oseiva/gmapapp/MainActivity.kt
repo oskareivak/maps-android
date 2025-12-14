@@ -1,5 +1,6 @@
 package ee.oseiva.gmapapp
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -47,10 +48,11 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
-import android.util.Log
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -60,6 +62,9 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
@@ -72,7 +77,6 @@ import com.google.maps.android.compose.Marker
 import com.google.maps.android.compose.MarkerState
 import com.google.maps.android.compose.Polyline
 import ee.oseiva.gmapapp.dal.AppDatabase
-import ee.oseiva.gmapapp.utility.TrackProcessor.processLocations
 import ee.oseiva.gmapapp.utility.TrackProcessor.processLocationsLive
 import ee.oseiva.gmapapp.utility.TrackProcessor.speedToColor
 
@@ -124,10 +128,6 @@ class MainActivity : ComponentActivity() {
                                 vm = historyVm,
                                 onNavigateBack = {
                                     navController.popBackStack()
-                                },
-                                onSessionClick = { session ->
-                                    // TODO: Handle session click (open map detail view)
-                                    Log.d(TAG, "Clicked session: ${session.id}")
                                 }
                             )
                         }
@@ -146,7 +146,7 @@ class MainActivity : ComponentActivity() {
         channel.description = "Default channel for gmap app"
         channel.setSound(null, null)
         var notificationManager: NotificationManager =
-            getSystemService(Context.NOTIFICATION_SERVICE)
+            getSystemService(NOTIFICATION_SERVICE)
                     as NotificationManager
         notificationManager.createNotificationChannel(channel)
     }
@@ -162,13 +162,13 @@ fun PermissionCheckView(
 
     val permissionStates = rememberMultiplePermissionsState(
         listOf(
-            android.Manifest.permission.INTERNET,
-            android.Manifest.permission.ACCESS_NETWORK_STATE,
-            android.Manifest.permission.ACCESS_FINE_LOCATION,
-            android.Manifest.permission.ACCESS_COARSE_LOCATION,
-            android.Manifest.permission.FOREGROUND_SERVICE_LOCATION,
-            android.Manifest.permission.POST_NOTIFICATIONS,
-            android.Manifest.permission.FOREGROUND_SERVICE,
+            Manifest.permission.INTERNET,
+            Manifest.permission.ACCESS_NETWORK_STATE,
+            Manifest.permission.ACCESS_FINE_LOCATION,
+            Manifest.permission.ACCESS_COARSE_LOCATION,
+            Manifest.permission.FOREGROUND_SERVICE_LOCATION,
+            Manifest.permission.POST_NOTIFICATIONS,
+            Manifest.permission.FOREGROUND_SERVICE,
 
             )
     )
@@ -198,77 +198,88 @@ fun PermissionCheckView(
 }
 
 @Composable
-fun CompassView() {
-    val context = LocalContext.current
-    val sensorManager = remember {
-        context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
-    }
-    val rotationSensor = sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
-
-    var azimuth by remember { mutableStateOf(0f) }
-
-    DisposableEffect(Unit) {
-        val listener = object : SensorEventListener {
-            val rotationMatrix = FloatArray(9)
-            val orientationAngles = FloatArray(3)
-
-            override fun onSensorChanged(event: SensorEvent?) {
-                if (event?.sensor?.type == Sensor.TYPE_ROTATION_VECTOR) {
-                    SensorManager.getRotationMatrixFromVector(rotationMatrix, event.values)
-                    SensorManager.getOrientation(rotationMatrix, orientationAngles)
-                    val az = Math.toDegrees(orientationAngles[0].toDouble()).toFloat()
-                    azimuth = (az + 360) % 360
-                }
-            }
-
-            override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
-        }
-
-        sensorManager.registerListener(listener, rotationSensor, SensorManager.SENSOR_DELAY_UI)
-
-        onDispose {
-            sensorManager.unregisterListener(listener)
-        }
-    }
+fun CompassView(isVisible: Boolean, onToggle: () -> Unit) {
 
     Box(
-        modifier = Modifier.size(70.dp),
+        modifier = Modifier
+            .size(70.dp)
+            .clickable {
+                onToggle()
+            },
         contentAlignment = Alignment.Center
     ) {
-        Image(
-            painter = painterResource(id = R.drawable.ic_compass_circle),
-            contentDescription = "Compass background",
-            modifier = Modifier
-                .fillMaxSize()
-        )
+        if (isVisible) {
+            val context = LocalContext.current
+            val sensorManager = remember {
+                context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+            }
+            val rotationSensor = sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
 
-        Image(
-            painter = painterResource(id = R.drawable.ic_compass_arrow),
-            contentDescription = "Compass arrow",
-            modifier = Modifier
-                .fillMaxSize(0.8f)
-                .graphicsLayer(
-                    rotationZ = -azimuth
+            var azimuth by remember { mutableStateOf(0f) }
+
+            DisposableEffect(Unit) {
+                val listener = object : SensorEventListener {
+                    val rotationMatrix = FloatArray(9)
+                    val orientationAngles = FloatArray(3)
+
+                    override fun onSensorChanged(event: SensorEvent?) {
+                        if (event?.sensor?.type == Sensor.TYPE_ROTATION_VECTOR) {
+                            SensorManager.getRotationMatrixFromVector(rotationMatrix, event.values)
+                            SensorManager.getOrientation(rotationMatrix, orientationAngles)
+                            val az = Math.toDegrees(orientationAngles[0].toDouble()).toFloat()
+                            azimuth = (az + 360) % 360
+                        }
+                    }
+
+                    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
+                }
+
+                sensorManager.registerListener(
+                    listener,
+                    rotationSensor,
+                    SensorManager.SENSOR_DELAY_UI
                 )
-        )
+
+                onDispose {
+                    sensorManager.unregisterListener(listener)
+                }
+            }
+            Image(
+                painter = painterResource(id = R.drawable.ic_compass_circle),
+                contentDescription = "Compass background",
+                modifier = Modifier
+                    .fillMaxSize()
+            )
+
+            Image(
+                painter = painterResource(id = R.drawable.ic_compass_arrow),
+                contentDescription = "Compass arrow",
+                modifier = Modifier
+                    .fillMaxSize(0.8f)
+                    .graphicsLayer(
+                        rotationZ = -azimuth
+                    )
+            )
+        }
     }
 }
 
 @Composable
-fun SmallButton(text: String, onClick: () -> Unit) {
+fun SmallButton(text: String, onClick: () -> Unit, enabled: Boolean = true) {
     Button(
         onClick = onClick,
+        enabled = enabled,
         modifier = Modifier
             .padding(2.dp)
             .height(36.dp),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(
+        contentPadding = PaddingValues(
             horizontal = 8.dp,
             vertical = 0.dp
         )
     ) {
         Text(
             text,
-            style = androidx.compose.material3.MaterialTheme.typography.labelSmall
+            style = MaterialTheme.typography.labelSmall
         )
     }
 }
@@ -280,6 +291,10 @@ fun MapView(vm: SessionViewModel, onOptionsClick: () -> Unit, modifier: Modifier
     val cameraPositionState = rememberCameraPositionState {
         position = CameraPosition.fromLatLngZoom(defaultLocation, 15f)
     }
+
+    val showConfirmStopDialog = vm.showConfirmStopDialog
+    val keepMapOnUserLocation = vm.keepMapOnUserLocation
+    val isCompassVisible = vm.isCompassVisible
 
     var isMapLoaded by remember { mutableStateOf(false) }
 
@@ -296,7 +311,7 @@ fun MapView(vm: SessionViewModel, onOptionsClick: () -> Unit, modifier: Modifier
 
 
 
-    if (isMapLoaded) {
+    if (isMapLoaded && keepMapOnUserLocation) {
         fusedLocationClient.lastLocation.addOnSuccessListener { lastLocation ->
             lastLocation?.let {
                 cameraPositionState.move(
@@ -312,7 +327,7 @@ fun MapView(vm: SessionViewModel, onOptionsClick: () -> Unit, modifier: Modifier
     }
 
     val location = vm.currentLocation.collectAsState(initial = null)
-    if (location.value != null && isMapLoaded) {
+    if (location.value != null && isMapLoaded && keepMapOnUserLocation) {
         cameraPositionState.move(
             CameraUpdateFactory.newLatLng(
                 LatLng(
@@ -412,17 +427,36 @@ fun MapView(vm: SessionViewModel, onOptionsClick: () -> Unit, modifier: Modifier
                     verticalAlignment = Alignment.CenterVertically
                 )
                 {
-                    SmallButton(
-                        text = "North",
-                        onClick = { /* TODO */ })
+                    if (keepMapOnUserLocation) {
+                        SmallButton(
+                            text = "Unlock map",
+                            onClick = {
+                                vm.stopKeepingMapCentered()
+                            }
+                        )
+                    } else {
+                        SmallButton(
+                            text = "Lock map",
+                            onClick = {
+                                vm.startKeepingMapCentered()
+                            }
+                        )
+                    }
                     SmallButton(
                         text = "Reset",
-                        onClick = { /* TODO */ })
+                        onClick = {
+                            vm.resetData()
+                        },
+                        enabled = !isSessionOngoing
+                    )
                     SmallButton(
                         text = "Options",
                         onClick = { onOptionsClick() })
 
-                    CompassView()
+                    CompassView(
+                        isCompassVisible,
+                        onToggle = vm::toggleCompassVisibility,
+                    )
                 }
                 Spacer(modifier = Modifier.height(16.dp))
                 Row(
@@ -445,10 +479,7 @@ fun MapView(vm: SessionViewModel, onOptionsClick: () -> Unit, modifier: Modifier
                         } else {
                             Button(
                                 onClick = {
-                                    vm.stopSession()
-                                    val intent = Intent(context, LocationService::class.java)
-                                    intent.action = LocationService.ACTION_STOP
-                                    context.startService(intent)
+                                    vm.startConfirmDialog()
                                 }
                             ) { Text("Stop") }
                         }
@@ -459,16 +490,23 @@ fun MapView(vm: SessionViewModel, onOptionsClick: () -> Unit, modifier: Modifier
 
                     // SECTION 2 - Checkpoint
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Button(onClick = {
-                            if (isSessionOngoing && location.value != null) {
-                                vm.addCheckpoint()
+                        Button(
+                            onClick = {
+                                if (isSessionOngoing && location.value != null) {
+                                    vm.addCheckpoint()
 
-                                // Tell Service to reset CP distance
-                                val intent = Intent(context, LocationService::class.java)
-                                intent.action = LocationService.ACTION_ADD_CP
-                                context.startService(intent)
-                            }
-                        }) { Text("CP") }
+                                    // Tell Service to reset CP distance
+                                    val intent = Intent(context, LocationService::class.java)
+                                    intent.action = LocationService.ACTION_ADD_CP
+                                    context.startService(intent)
+                                }
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(0xFF4285F4),
+                                contentColor = Color.White
+                            ),
+                            enabled = isSessionOngoing
+                        ) { Text("CP") }
                         Text("%.1f m".format(vm.distanceFromCP.collectAsState().value))       // distance from CP
                         Text("%.1f m".format(vm.distanceFromCPDirect.collectAsState().value))       // direct line distance from CP
                         Text(vm.paceSinceCP.collectAsState().value)
@@ -476,16 +514,23 @@ fun MapView(vm: SessionViewModel, onOptionsClick: () -> Unit, modifier: Modifier
 
                     // SECTION 3 - Waypoint (replaces previous)
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Button(onClick = {
-                            if (isSessionOngoing && location.value != null) {
-                                vm.addWaypoint()
+                        Button(
+                            onClick = {
+                                if (isSessionOngoing && location.value != null) {
+                                    vm.addWaypoint()
 
-                                // Tell Service to reset WP distance
-                                val intent = Intent(context, LocationService::class.java)
-                                intent.action = LocationService.ACTION_ADD_WP
-                                context.startService(intent)
-                            }
-                        }) { Text("WP") }
+                                    // Tell Service to reset WP distance
+                                    val intent = Intent(context, LocationService::class.java)
+                                    intent.action = LocationService.ACTION_ADD_WP
+                                    context.startService(intent)
+                                }
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(0xFFFF9800),
+                                contentColor = Color.White
+                            ),
+                            enabled = isSessionOngoing
+                        ) { Text("WP") }
                         Text("%.1f m".format(vm.distanceFromWP.collectAsState().value))       // distance from WP
                         Text("%.1f m".format(vm.distanceFromWPDirect.collectAsState().value))        // direct line distance from WP
                         Text(vm.paceSinceWP.collectAsState().value)     // pace since WP
@@ -506,17 +551,28 @@ fun MapView(vm: SessionViewModel, onOptionsClick: () -> Unit, modifier: Modifier
                 verticalAlignment = Alignment.CenterVertically
             )
             {
-                Button(
-                    onClick = {
-                        // TODO
+                if (keepMapOnUserLocation) {
+                    Button(
+                        onClick = {
+                            vm.stopKeepingMapCentered()
+                        }
+                    ) {
+                        Text("Unlock map")
                     }
-                ) {
-                    Text("North-Up")
+                } else {
+                    Button(
+                        onClick = {
+                            vm.startKeepingMapCentered()
+                        }
+                    ) {
+                        Text("Lock map")
+                    }
                 }
                 Button(
                     onClick = {
-                        // TODO
-                    }
+                        vm.resetData()
+                    },
+                    enabled = !isSessionOngoing
                 ) {
                     Text("Reset")
                 }
@@ -527,8 +583,10 @@ fun MapView(vm: SessionViewModel, onOptionsClick: () -> Unit, modifier: Modifier
                 ) {
                     Text("Options")
                 }
-                CompassView()
-
+                CompassView(
+                    isCompassVisible,
+                    onToggle = vm::toggleCompassVisibility,
+                )
             }
             Box(modifier = Modifier.weight(1f)) {
                 GoogleMap(
@@ -613,10 +671,7 @@ fun MapView(vm: SessionViewModel, onOptionsClick: () -> Unit, modifier: Modifier
                     } else {
                         Button(
                             onClick = {
-                                vm.stopSession()
-                                val intent = Intent(context, LocationService::class.java)
-                                intent.action = LocationService.ACTION_STOP
-                                context.startService(intent)
+                                vm.startConfirmDialog()
                             }
                         ) { Text("Stop") }
                     }
@@ -627,16 +682,23 @@ fun MapView(vm: SessionViewModel, onOptionsClick: () -> Unit, modifier: Modifier
 
                 // SECTION 2 - Checkpoint
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Button(onClick = {
-                        if (isSessionOngoing && location.value != null) {
-                            vm.addCheckpoint()
+                    Button(
+                        onClick = {
+                            if (isSessionOngoing && location.value != null) {
+                                vm.addCheckpoint()
 
-                            // Tell Service to reset CP distance
-                            val intent = Intent(context, LocationService::class.java)
-                            intent.action = LocationService.ACTION_ADD_CP
-                            context.startService(intent)
-                        }
-                    }) { Text("CP") }
+                                // Tell Service to reset CP distance
+                                val intent = Intent(context, LocationService::class.java)
+                                intent.action = LocationService.ACTION_ADD_CP
+                                context.startService(intent)
+                            }
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFF4285F4),
+                            contentColor = Color.White
+                        ),
+                        enabled = isSessionOngoing
+                    ) { Text("CP") }
                     Text("%.1f m".format(vm.distanceFromCP.collectAsState().value))       // distance from CP
                     Text("%.1f m".format(vm.distanceFromCPDirect.collectAsState().value))       // direct line distance from CP
                     Text(vm.paceSinceCP.collectAsState().value)     // pace since CP
@@ -644,16 +706,23 @@ fun MapView(vm: SessionViewModel, onOptionsClick: () -> Unit, modifier: Modifier
 
                 // SECTION 3 - Waypoint (replaces previous)
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Button(onClick = {
-                        if (isSessionOngoing && location.value != null) {
-                            vm.addWaypoint()
+                    Button(
+                        onClick = {
+                            if (isSessionOngoing && location.value != null) {
+                                vm.addWaypoint()
 
-                            // Tell Service to reset WP distance
-                            val intent = Intent(context, LocationService::class.java)
-                            intent.action = LocationService.ACTION_ADD_WP
-                            context.startService(intent)
-                        }
-                    }) { Text("WP") }
+                                // Tell Service to reset WP distance
+                                val intent = Intent(context, LocationService::class.java)
+                                intent.action = LocationService.ACTION_ADD_WP
+                                context.startService(intent)
+                            }
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFFFF9800),
+                            contentColor = Color.White
+                        ),
+                        enabled = isSessionOngoing
+                    ) { Text("WP") }
                     Text("%.1f m".format(vm.distanceFromWP.collectAsState().value))       // distance from WP
                     Text("%.1f m".format(vm.distanceFromWPDirect.collectAsState().value))        // direct line distance from WP
                     Text(vm.paceSinceWP.collectAsState().value)     // pace since WP
@@ -661,8 +730,50 @@ fun MapView(vm: SessionViewModel, onOptionsClick: () -> Unit, modifier: Modifier
             }
         }
     }
+    if (showConfirmStopDialog) {
+        StopSessionDialog(
+            onDismiss = {
+                vm.dismissConfirmDialog()
+            },
+            onStop = {
+                vm.stopSession()
+                val intent = Intent(context, LocationService::class.java)
+                intent.action = LocationService.ACTION_STOP
+                context.startService(intent)
+            }
+        )
+    }
+}
 
-
+@Composable
+fun StopSessionDialog(
+    onDismiss: () -> Unit,
+    onStop: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("End session?") },
+        text = { Text("Are you sure you wish to end this session?") },
+        confirmButton = {
+            Button(
+                onClick = {
+                    onStop()
+                    onDismiss()
+                },
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color.Red,
+                    contentColor = Color.White
+                ),
+            ) {
+                Text("End session")
+            }
+        },
+        dismissButton = {
+            Button(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        }
+    )
 }
 
 //@Preview(showBackground = true)
