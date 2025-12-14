@@ -1,4 +1,4 @@
-package ee.oseiva.gmapapp
+package ee.oseiva.gmapapp.utility
 
 import com.google.android.gms.maps.model.LatLng
 

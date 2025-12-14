@@ -10,7 +10,7 @@ import androidx.core.content.ContextCompat
 import com.google.android.gms.maps.model.BitmapDescriptor
 import com.google.android.gms.maps.model.BitmapDescriptorFactory
 import com.google.android.gms.maps.model.LatLng
-import ee.oseiva.gmapapp.MapPoint
+import ee.oseiva.gmapapp.utility.MapPoint
 import ee.oseiva.gmapapp.domain.GpsLocation
 import java.time.Instant
 import java.time.temporal.ChronoUnit

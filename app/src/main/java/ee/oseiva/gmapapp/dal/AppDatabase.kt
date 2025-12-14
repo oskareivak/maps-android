@@ -15,7 +15,7 @@ import ee.oseiva.gmapapp.domain.GpsSessionType
         GpsLocation::class,
         GpsSessionType::class,
         GpsLocationType::class]
-    , version = 1
+    , version = 2
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract val gpsLocationDao: GpsLocationDao

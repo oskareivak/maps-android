@@ -4,13 +4,17 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import ee.oseiva.gmapapp.api.DomainId
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
+@Serializable
 @Entity(
     // This foreign key ensures if you delete a Session, all its Locations are deleted too.
     foreignKeys = [
         ForeignKey(
             entity = GpsSession::class,
-            parentColumns = ["id"],     // The local ID in GpsSession
+            parentColumns = ["localId"],     // The local ID in GpsSession
             childColumns = ["sessionId"], // The local ID reference here
             onDelete = ForeignKey.CASCADE
         )
@@ -20,9 +24,10 @@ import androidx.room.PrimaryKey
 )
 data class GpsLocation(
     @PrimaryKey(autoGenerate = true)
-    val id: Int = 0,
+    @Transient // Don't send this to backend
+    val localId: Int = 0,
 
-    var backendId: String? = null,
+    override val id: String = "", // Backend GUID
 
     // 2. Link to the Local Session ID
     // We use the LOCAL Session ID here, not the Backend UUID.
@@ -43,5 +48,6 @@ data class GpsLocation(
     val gpsLocationTypeId: String,
 
     // 5. Sync Status (Local only)
+    @Transient // Don't send this to backend
     var isSynced: Boolean = false
-)
+) : DomainId

@@ -4,6 +4,9 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.secrets.gradle.plugin)
     id("com.google.devtools.ksp")
+
+    id("org.jetbrains.kotlin.plugin.serialization")
+    id("com.github.ben-manes.versions")
 }
 
 android {
@@ -88,6 +91,18 @@ dependencies {
     implementation("androidx.room:room-ktx:$room_version")
 
     implementation("androidx.navigation:navigation-compose:2.9.4") // Or latest version
+
+    dependencies {
+        val ktorVersion = "3.3.3"
+
+        implementation("io.ktor:ktor-client-core:$ktorVersion")
+        implementation("io.ktor:ktor-client-okhttp:$ktorVersion")
+        implementation("io.ktor:ktor-client-resources:$ktorVersion")
+        implementation("io.ktor:ktor-client-content-negotiation:$ktorVersion")
+        implementation("io.ktor:ktor-serialization-kotlinx-json:$ktorVersion")
+        implementation("io.ktor:ktor-client-logging:$ktorVersion")
+        implementation("org.slf4j:slf4j-android:1.7.36")
+    }
 }
 
 ksp {

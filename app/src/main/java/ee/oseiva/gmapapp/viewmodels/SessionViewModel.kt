@@ -1,18 +1,10 @@
-package ee.oseiva.gmapapp
+package ee.oseiva.gmapapp.viewmodels
 
-import android.location.Location
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.core.util.TimeUtils.formatDuration
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
-import ee.oseiva.gmapapp.domain.GpsSession
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.launch
-import java.util.concurrent.TimeUnit
+import ee.oseiva.gmapapp.SessionRepository
 
 class SessionViewModel : ViewModel() {
 

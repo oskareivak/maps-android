@@ -1,0 +1,104 @@
+package ee.oseiva.gmapapp.api
+
+import android.content.Context
+import android.content.SharedPreferences
+import io.ktor.client.*
+import io.ktor.client.call.*
+import io.ktor.client.request.*
+import io.ktor.client.statement.*
+import io.ktor.http.*
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class LoginDto(
+    val jwt: String = "",
+    val refreshToken: String = ""
+)
+
+@Serializable
+private data class RefreshTokenRequest(
+    val jwt: String,
+    val refreshToken: String
+)
+
+abstract class BaseService(
+    private val context: Context,
+    private val apiVersion: String = "v1/"
+) {
+
+    protected val client: HttpClient = BackendApiKtorSingleton.client
+
+    private val sharedPreferences: SharedPreferences =
+        context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+
+    companion object {
+        const val API_BASE_URL = "https://sportmap.akaver.com/api/"
+    }
+
+    protected suspend fun makeRequest(
+        method: HttpMethod,
+        path: String,
+        body: Any? = null
+    ): HttpResponse {
+        val token = sharedPreferences.getString("_jwt", null)
+
+        val response: HttpResponse = client.request("$API_BASE_URL$path") {
+            this.method = method
+            if (token != null) {
+                header(HttpHeaders.Authorization, "Bearer $token")
+            }
+            if (body != null) {
+                contentType(ContentType.Application.Json)
+                setBody(body)
+            }
+        }
+
+        // Handle 401 - try to refresh token and retry
+        if (response.status == HttpStatusCode.Unauthorized) {
+            val jwt = sharedPreferences.getString("_jwt", null)
+            val refreshToken = sharedPreferences.getString("_refreshToken", null)
+
+            if (jwt != null && refreshToken != null) {
+                val newTokens = renewRefreshToken(jwt, refreshToken)
+
+                if (newTokens != null) {
+                    sharedPreferences.edit().apply {
+                        putString("_jwt", newTokens.jwt)
+                        putString("_refreshToken", newTokens.refreshToken)
+                        apply()
+                    }
+
+                    // Retry original request with new token
+                    return client.request("$API_BASE_URL$path") {
+                        this.method = method
+                        header(HttpHeaders.Authorization, "Bearer ${newTokens.jwt}")
+                        if (body != null) {
+                            contentType(ContentType.Application.Json)
+                            setBody(body)
+                        }
+                    }
+                }
+            }
+        }
+
+        return response
+    }
+
+    private suspend fun renewRefreshToken(jwt: String, refreshToken: String): LoginDto? {
+        return try {
+            val response: HttpResponse = client.post("${API_BASE_URL}account/renewRefreshToken") {
+                contentType(ContentType.Application.Json)
+                setBody(RefreshTokenRequest(jwt = jwt, refreshToken = refreshToken))
+            }
+
+            if (response.status.value <= 300) {
+                response.body<LoginDto>()
+            } else {
+                null
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+            null
+        }
+    }
+}

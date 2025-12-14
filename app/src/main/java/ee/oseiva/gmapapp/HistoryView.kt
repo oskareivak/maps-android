@@ -53,14 +53,13 @@ import com.google.maps.android.compose.rememberCameraPositionState
 import ee.oseiva.gmapapp.utility.TrackProcessor.bitmapDescriptorFromVector
 import ee.oseiva.gmapapp.utility.TrackProcessor.processLocations
 import ee.oseiva.gmapapp.utility.TrackProcessor.speedToColor
-
-private const val PATH_LOCATION_TYPE_ID = "00000000-0000-0000-0000-000000000001"
-private const val CHECKPOINT_LOCATION_TYPE_ID = "00000000-0000-0000-0000-000000000003"
+import ee.oseiva.gmapapp.viewmodels.HistoryViewModel
 
 @Composable
 fun HistoryView(
     vm: HistoryViewModel,
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    onNavigateToAuth: () -> Unit
 ) {
     val sessions by vm.getAllSessions().collectAsState()
 
@@ -79,13 +78,15 @@ fun HistoryView(
     ) {
         Button(
             onClick = onNavigateBack,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = Color.White
-            ),
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("Home")
+            Text("Back")
+        }
+        Button(
+            onClick = onNavigateToAuth,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Account")
         }
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -94,16 +95,16 @@ fun HistoryView(
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                items(items = sessions, key = { it.id }) { session ->
+                items(items = sessions, key = { it.localId }) { session ->
 
                     // Determine if this specific card is expanded
-                    val isExpanded = expandedSessionId == session.id
+                    val isExpanded = expandedSessionId == session.localId
 
                     SessionCard(
                         session = session,
                         isExpanded = isExpanded,
                         onCardClick = {
-                            vm.toggleExpandedSession(session.id)
+                            vm.toggleExpandedSession(session.localId)
                         },
                         onDeleteClick = { vm.deleteSession(session) },
                         onMapClick = {
@@ -137,7 +138,7 @@ fun HistoryView(
                 vm.dismissEdit()
             },
             onSave = { newName, newDescription ->
-                vm.updateSessionDetails(sessionToEdit!!.id, newName, newDescription)
+                vm.updateSessionDetails(sessionToEdit!!.localId, newName, newDescription)
             }
         )
     }
@@ -148,9 +149,9 @@ fun TrackView(session: GpsSession, onDismiss: () -> Unit, vm: HistoryViewModel) 
 
     val context = LocalContext.current
     val pathLocations =
-        vm.getPathLocationsForSession(session.id).collectAsState(initial = emptyList())
+        vm.getPathLocationsForSession(session.localId).collectAsState(initial = emptyList())
     val checkPoints =
-        vm.getCPLocationsForSession(session.id).collectAsState(initial = emptyList())
+        vm.getCPLocationsForSession(session.localId).collectAsState(initial = emptyList())
 
     val mapPoints = processLocations(pathLocations.value)
 

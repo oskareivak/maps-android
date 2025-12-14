@@ -79,6 +79,9 @@ import com.google.maps.android.compose.Polyline
 import ee.oseiva.gmapapp.dal.AppDatabase
 import ee.oseiva.gmapapp.utility.TrackProcessor.processLocationsLive
 import ee.oseiva.gmapapp.utility.TrackProcessor.speedToColor
+import ee.oseiva.gmapapp.viewmodel.AuthViewModel
+import ee.oseiva.gmapapp.viewmodels.HistoryViewModel
+import ee.oseiva.gmapapp.viewmodels.SessionViewModel
 
 class MainActivity : ComponentActivity() {
     companion object {
@@ -94,6 +97,7 @@ class MainActivity : ComponentActivity() {
 
     private val sessionVm by viewModels<SessionViewModel>()
     private val historyVm by viewModels<HistoryViewModel>()
+    private val authVm by viewModels<AuthViewModel>()
 
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -128,7 +132,19 @@ class MainActivity : ComponentActivity() {
                                 vm = historyVm,
                                 onNavigateBack = {
                                     navController.popBackStack()
+                                },
+                                onNavigateToAuth = {
+                                    navController.navigate("auth")
                                 }
+                            )
+                        }
+
+                        composable("auth") {
+                            AuthView(
+                                vm = authVm,
+                                onNavigateBack = {
+                                    navController.popBackStack()
+                                },
                             )
                         }
                     }
