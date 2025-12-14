@@ -20,19 +20,6 @@ private val FAST_COLOR = Color(0xFF43A047) // Green
 private const val MAX_SPEED_FOR_COLOR = 6.0
 
 object TrackProcessor {
-//    fun speedToColor(speed: Double?): Color {
-//        if (speed == null) return Color.Gray
-//        val clampedSpeed = speed.coerceIn(0.0, MAX_SPEED_FOR_COLOR)
-//        val ratio = (clampedSpeed / MAX_SPEED_FOR_COLOR).toFloat()
-//
-//        // Linear interpolation implementation (ensures smooth color transition)
-//        return Color(
-//            red = SLOW_COLOR.red + (FAST_COLOR.red - SLOW_COLOR.red) * ratio,
-//            green = SLOW_COLOR.green + (FAST_COLOR.green - SLOW_COLOR.green) * ratio,
-//            blue = SLOW_COLOR.blue + (FAST_COLOR.blue - SLOW_COLOR.blue) * ratio,
-//            alpha = SLOW_COLOR.alpha + (FAST_COLOR.alpha - SLOW_COLOR.alpha) * ratio
-//        )
-//    }
 
     fun speedToColor(speed: Double?): Color {
         if (speed == null) return Color.Gray

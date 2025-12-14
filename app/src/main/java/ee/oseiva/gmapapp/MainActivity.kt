@@ -370,16 +370,6 @@ fun MapView(vm: SessionViewModel, onOptionsClick: () -> Unit, modifier: Modifier
                         }
                     }
 
-
-//                    val path = vm.pathPoints.collectAsState().value
-//                    if (path.size > 1) {
-//                        Polyline(
-//                            points = path.map { LatLng(it.latitude, it.longitude) },
-//                            color = Color.Blue,
-//                            width = 5f
-//                        )
-//                    }
-
                     vm.checkpoints.collectAsState().value.forEach { cp ->
                         Marker(
                             state = MarkerState(position = LatLng(cp.latitude, cp.longitude)),
@@ -552,14 +542,6 @@ fun MapView(vm: SessionViewModel, onOptionsClick: () -> Unit, modifier: Modifier
                         myLocationButtonEnabled = true
                     )
                 ) {
-//                    val path = vm.pathPoints.collectAsState().value
-//                    if (path.size > 1) {
-//                        Polyline(
-//                            points = path.map { LatLng(it.latitude, it.longitude) },
-//                            color = Color.Blue,
-//                            width = 5f
-//                        )
-//                    }
 
                     val mapPoints = processLocationsLive(vm.pathPoints.collectAsState().value)
 

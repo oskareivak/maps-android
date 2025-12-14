@@ -195,14 +195,6 @@ fun TrackView(session: GpsSession, onDismiss: () -> Unit, vm: HistoryViewModel) 
                 myLocationButtonEnabled = false
             )
         ) {
-//            val path = pathLocations.value
-//            if (path.size > 1) {
-//                Polyline(
-//                    points = path.map { LatLng(it.latitude, it.longitude) },
-//                    color = Color.Blue,
-//                    width = 5f
-//                )
-//            }
 
             if (mapPoints.size > 1) {
                 // Loop through segments from the second point onwards (i=1)
