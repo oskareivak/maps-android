@@ -25,6 +25,11 @@ data class LogoutRequest(
     val refreshToken: String
 )
 
+@Serializable
+data class LogoutResponse(
+    val tokenDeleteCount: Int
+)
+
 class AccountService(context: Context) : BaseService(context, apiVersion = "v2/") {
 
     suspend fun loginAsync(email: String, password: String): LoginDto {
@@ -57,7 +62,7 @@ class AccountService(context: Context) : BaseService(context, apiVersion = "v2/"
         return response.body()
     }
 
-    suspend fun logoutAsync(refreshToken: String): LoginDto {
+    suspend fun logoutAsync(refreshToken: String): LogoutResponse {
         val logoutData = LogoutRequest(refreshToken)
         val response: HttpResponse = makeRequest(
             method = HttpMethod.Post,
