@@ -21,6 +21,16 @@ private data class RefreshTokenRequest(
     val refreshToken: String
 )
 
+@Serializable
+data class ApiErrorResponse(
+    val messages: List<String>
+)
+
+sealed class NetworkResult<out T> {
+    data class Success<T>(val data: T) : NetworkResult<T>()
+    data class Error(val messages: List<String>, val statusCode: Int) : NetworkResult<Nothing>()
+}
+
 abstract class BaseService(
     private val context: Context,
     private val apiVersion: String = "v1/"
@@ -99,6 +109,22 @@ abstract class BaseService(
         } catch (e: Exception) {
             e.printStackTrace()
             null
+        }
+    }
+
+    protected suspend inline fun <reified T> handleResponse(response: HttpResponse): NetworkResult<T> {
+        return if (response.status.isSuccess()) {
+            // Parse the expected DTO
+            NetworkResult.Success(response.body())
+        } else {
+            // Try to parse the specific error JSON
+            val errorMessages = try {
+                response.body<ApiErrorResponse>().messages
+            } catch (e: Exception) {
+                // Fallback if parsing the error JSON fails
+                listOf("An unknown error occurred: ${response.status.value}")
+            }
+            NetworkResult.Error(errorMessages, response.status.value)
         }
     }
 }

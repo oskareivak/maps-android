@@ -162,7 +162,7 @@ fun AuthView(
         } else {
             // Logged In: Show User Info and Logout
             Text(
-                text = "Welcome, ${vm.firstName} ${vm.lastName}!",
+                text = "Welcome, ${vm.email}!",
                 style = MaterialTheme.typography.headlineMedium,
                 modifier = Modifier.padding(bottom = 32.dp)
             )

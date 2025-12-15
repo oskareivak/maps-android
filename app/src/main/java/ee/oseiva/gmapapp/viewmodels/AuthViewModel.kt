@@ -10,7 +10,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ee.oseiva.gmapapp.api.AccountService
 import ee.oseiva.gmapapp.api.GpsSessionService
+import ee.oseiva.gmapapp.api.NetworkResult
 import ee.oseiva.gmapapp.domain.GpsSession
+import ee.oseiva.gmapapp.utility.Network
 import kotlinx.coroutines.launch
 
 class AuthViewModel(application: Application) : AndroidViewModel(application) {
@@ -36,7 +38,8 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
         val jwt = sharedPreferences.getString("_jwt", null)
         isLoggedIn = jwt != null
 
-        // Use the following to force logout.
+//         Use the following to force logout.
+
 //        sharedPreferences.edit().apply {
 //            remove("_jwt")
 //            remove("_refreshToken")
@@ -46,182 +49,114 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun register() {
+        if (!Network.isInternetAvailable(getApplication())) {
+            errorMessage = "No internet connection."
+            return
+        }
+
         viewModelScope.launch {
             isLoading = true
             errorMessage = null
             successMessage = null
 
-            try {
-                val loginDto = accountService.registerAsync(
-                    firstName = firstName,
-                    lastName = lastName,
-                    email = email,
-                    password = password
-                )
+            val result = accountService.registerAsync(firstName, lastName, email, password)
 
-                // Save tokens
-                sharedPreferences.edit().apply {
-                    putString("_jwt", loginDto.jwt)
-                    putString("_refreshToken", loginDto.refreshToken)
-                    apply()
+            when (result) {
+                is NetworkResult.Success -> {
+                    sharedPreferences.edit().apply {
+                        putString("_email", email)
+                        putString("_jwt", result.data.jwt)
+                        putString("_refreshToken", result.data.refreshToken)
+                        apply()
+                    }
+                    isLoggedIn = true
+                    showTimedSuccessMessage("Registration successful!")
+                    clearForm()
+                    isLoading = false
                 }
-
-                isLoggedIn = true
-                successMessage = "Registration successful!"
-                clearForm()
-
-            } catch (e: Exception) {
-                errorMessage = "Registration failed: ${e.message}"
-            } finally {
-                isLoading = false
+                is NetworkResult.Error -> {
+                    val message = result.messages.joinToString("\n")
+                    errorMessage = "Registration failed:\n$message"
+                    isLoading = false
+                }
             }
         }
     }
 
     fun login() {
+        if (!Network.isInternetAvailable(getApplication())) {
+            errorMessage = "No internet connection."
+            return
+        }
+
         viewModelScope.launch {
             isLoading = true
             errorMessage = null
             successMessage = null
 
-            try {
-                val loginDto = accountService.loginAsync(
-                    email = email,
-                    password = password
-                )
+            val result = accountService.loginAsync(email, password)
 
-                // Save tokens
-                sharedPreferences.edit().apply {
-                    putString("_jwt", loginDto.jwt)
-                    putString("_refreshToken", loginDto.refreshToken)
-                    apply()
+            when (result) {
+                is NetworkResult.Success -> {
+                    sharedPreferences.edit().apply {
+                        putString("_email", email)
+                        putString("_jwt", result.data.jwt)
+                        putString("_refreshToken", result.data.refreshToken)
+                        apply()
+                    }
+                    isLoggedIn = true
+                    showTimedSuccessMessage("Login successful!")
+                    clearForm()
+                    isLoading = false
                 }
-
-                isLoggedIn = true
-                successMessage = "Login successful!"
-                clearForm()
-
-            } catch (e: Exception) {
-                errorMessage = "Login failed: ${e.message}"
-            } finally {
-                isLoading = false
+                is NetworkResult.Error -> {
+                    val message = result.messages.joinToString("\n")
+                    errorMessage = "Login failed:\n$message"
+                    isLoading = false
+                }
             }
         }
     }
 
     fun logout() {
+        if (!Network.isInternetAvailable(getApplication())) {
+            errorMessage = "No internet connection."
+            return
+        }
+
         viewModelScope.launch {
             isLoading = true
             errorMessage = null
+            successMessage = null
 
-            try {
-                val refreshToken = sharedPreferences.getString("_refreshToken", "") ?: ""
-                accountService.logoutAsync(refreshToken)
+            val refreshToken = sharedPreferences.getString("_refreshToken", "") ?: ""
+            val result = accountService.logoutAsync(refreshToken)
 
-                // Clear tokens
-                sharedPreferences.edit().apply {
-                    remove("_jwt")
-                    remove("_refreshToken")
-                    apply()
+            when (result) {
+                is NetworkResult.Success -> {
+                    sharedPreferences.edit().apply {
+                        remove("_jwt")
+                        remove("_email")
+                        remove("_refreshToken")
+                        email = ""
+                        apply()
+                    }
+                    isLoggedIn = false
+                    showTimedSuccessMessage("Logout successful!")
+                    sessions = emptyList()
+                    isLoading = false
                 }
-
-                isLoggedIn = false
-                successMessage = "Logout successful!"
-                sessions = emptyList()
-
-            } catch (e: Exception) {
-                errorMessage = "Logout failed: ${e.message}"
-            } finally {
-                isLoading = false
+                is NetworkResult.Error -> {
+                    val message = result.messages.joinToString("\n")
+                    errorMessage = "Logout failed:\n$message"
+                    isLoading = false
+                }
             }
         }
     }
 
-//    fun getAllSessions() {
-//        viewModelScope.launch {
-//            isLoading = true
-//            errorMessage = null
-//
-//            try {
-//                sessions = gpsSessionService.getAllAsync()
-//                successMessage = "Loaded ${sessions.size} sessions"
-//            } catch (e: Exception) {
-//                errorMessage = "Failed to load sessions: ${e.message}"
-//            } finally {
-//                isLoading = false
-//            }
-//        }
-//    }
-//
-//    fun getSession(id: String) {
-//        viewModelScope.launch {
-//            isLoading = true
-//            errorMessage = null
-//
-//            try {
-//                val session = gpsSessionService.getAsync(id)
-//                successMessage = "Loaded session: ${session.name}"
-//            } catch (e: Exception) {
-//                errorMessage = "Failed to load session: ${e.message}"
-//            } finally {
-//                isLoading = false
-//            }
-//        }
-//    }
-//
-//    fun createSession(session: GpsSession) {
-//        viewModelScope.launch {
-//            isLoading = true
-//            errorMessage = null
-//
-//            try {
-//                val created = gpsSessionService.addAsync(session)
-//                successMessage = "Created session: ${created.name}"
-//                getAllSessions() // Refresh list
-//            } catch (e: Exception) {
-//                errorMessage = "Failed to create session: ${e.message}"
-//            } finally {
-//                isLoading = false
-//            }
-//        }
-//    }
-//
-//    fun updateSession(session: GpsSession) {
-//        viewModelScope.launch {
-//            isLoading = true
-//            errorMessage = null
-//
-//            try {
-//                val updated = gpsSessionService.updateAsync(session)
-//                successMessage = "Updated session: ${updated.name}"
-//                getAllSessions() // Refresh list
-//            } catch (e: Exception) {
-//                errorMessage = "Failed to update session: ${e.message}"
-//            } finally {
-//                isLoading = false
-//            }
-//        }
-//    }
-//
-//    fun deleteSession(id: String) {
-//        viewModelScope.launch {
-//            isLoading = true
-//            errorMessage = null
-//
-//            try {
-//                gpsSessionService.deleteAsync(id)
-//                successMessage = "Deleted session"
-//                getAllSessions() // Refresh list
-//            } catch (e: Exception) {
-//                errorMessage = "Failed to delete session: ${e.message}"
-//            } finally {
-//                isLoading = false
-//            }
-//        }
-//    }
-
     private fun clearForm() {
-        email = ""
+//        email = ""
         password = ""
         firstName = ""
         lastName = ""
@@ -230,5 +165,13 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
     fun clearMessages() {
         errorMessage = null
         successMessage = null
+    }
+
+    private fun showTimedSuccessMessage(message: String) {
+        viewModelScope.launch {
+            successMessage = message
+            kotlinx.coroutines.delay(3000L)
+            successMessage = null
+        }
     }
 }

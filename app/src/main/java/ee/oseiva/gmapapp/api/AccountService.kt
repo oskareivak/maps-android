@@ -32,14 +32,14 @@ data class LogoutResponse(
 
 class AccountService(context: Context) : BaseService(context, apiVersion = "v2/") {
 
-    suspend fun loginAsync(email: String, password: String): LoginDto {
+    suspend fun loginAsync(email: String, password: String): NetworkResult<LoginDto> {
         val loginData = LoginRequest(email, password)
         val response: HttpResponse = makeRequest(
             method = HttpMethod.Post,
             path = "v2/account/login",
             body = loginData
         )
-        return response.body()
+        return handleResponse<LoginDto>(response)
     }
 
     suspend fun registerAsync(
@@ -47,7 +47,7 @@ class AccountService(context: Context) : BaseService(context, apiVersion = "v2/"
         lastName: String,
         email: String,
         password: String
-    ): LoginDto {
+    ): NetworkResult<LoginDto> {
         val registerData = RegisterRequest(
             email = email,
             password = password,
@@ -59,16 +59,16 @@ class AccountService(context: Context) : BaseService(context, apiVersion = "v2/"
             path = "v2/account/register",
             body = registerData
         )
-        return response.body()
+        return handleResponse<LoginDto>(response)
     }
 
-    suspend fun logoutAsync(refreshToken: String): LogoutResponse {
+    suspend fun logoutAsync(refreshToken: String): NetworkResult<LogoutResponse> {
         val logoutData = LogoutRequest(refreshToken)
         val response: HttpResponse = makeRequest(
             method = HttpMethod.Post,
             path = "v2/account/logout",
             body = logoutData
         )
-        return response.body()
+        return handleResponse<LogoutResponse>(response)
     }
 }
