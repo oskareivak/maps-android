@@ -13,8 +13,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.time.Instant
-import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
 import java.util.concurrent.TimeUnit
 
 object SessionRepository {
@@ -61,7 +59,7 @@ object SessionRepository {
     private val scope = CoroutineScope(Dispatchers.Main)
 
 
-    fun startSession() {
+    fun startSession(formName: String, formDescription: String, gpsSessionTypeId: String) {
         if (_isSessionOngoing.value) return
 
         _isSessionOngoing.value = true
@@ -71,9 +69,9 @@ object SessionRepository {
         // Database
         CoroutineScope(Dispatchers.IO).launch {
             val newSession = GpsSession(
-                name = "My Run ${LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd.mm.yy HH:mm:ss"))}",
-                description = "Running in the forest",
-                gpsSessionTypeId = "00000000-0000-0000-0000-000000000001",
+                name = formName,
+                description = formDescription,
+                gpsSessionTypeId = gpsSessionTypeId,
                 recordedAt = Instant.now().toString(),
                 paceMin = 0.0,
                 paceMax = 0.0

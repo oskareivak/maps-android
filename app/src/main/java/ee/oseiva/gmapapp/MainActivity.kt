@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalMaterial3Api::class)
+
 package ee.oseiva.gmapapp
 
 import android.Manifest
@@ -64,7 +66,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
@@ -77,6 +84,7 @@ import com.google.maps.android.compose.Marker
 import com.google.maps.android.compose.MarkerState
 import com.google.maps.android.compose.Polyline
 import ee.oseiva.gmapapp.dal.AppDatabase
+import ee.oseiva.gmapapp.domain.GpsSessionType
 import ee.oseiva.gmapapp.utility.TrackProcessor.processLocationsLive
 import ee.oseiva.gmapapp.utility.TrackProcessor.speedToColor
 import ee.oseiva.gmapapp.viewmodel.AuthViewModel
@@ -309,6 +317,7 @@ fun MapView(vm: SessionViewModel, onOptionsClick: () -> Unit, modifier: Modifier
     }
 
     val showConfirmStopDialog = vm.showConfirmStopDialog
+    val showSessionStartDialog = vm.showStartSessionDialog
     val keepMapOnUserLocation = vm.keepMapOnUserLocation
     val isCompassVisible = vm.isCompassVisible
 
@@ -486,10 +495,7 @@ fun MapView(vm: SessionViewModel, onOptionsClick: () -> Unit, modifier: Modifier
                         if (!isSessionOngoing) {
                             Button(
                                 onClick = {
-                                    vm.startSession()
-                                    val intent = Intent(context, LocationService::class.java)
-                                    intent.action = LocationService.ACTION_START
-                                    context.startForegroundService(intent)
+                                    vm.startSessionDialog()
                                 }
                             ) { Text("Start") }
                         } else {
@@ -678,10 +684,7 @@ fun MapView(vm: SessionViewModel, onOptionsClick: () -> Unit, modifier: Modifier
                     if (!isSessionOngoing) {
                         Button(
                             onClick = {
-                                vm.startSession()
-                                val intent = Intent(context, LocationService::class.java)
-                                intent.action = LocationService.ACTION_START
-                                context.startForegroundService(intent)
+                                vm.startSessionDialog()
                             }
                         ) { Text("Start") }
                     } else {
@@ -746,6 +749,19 @@ fun MapView(vm: SessionViewModel, onOptionsClick: () -> Unit, modifier: Modifier
             }
         }
     }
+    if (showSessionStartDialog) {
+        SessionStartDialog(
+            onDismiss = {
+                vm.dismissSessionDialog()
+            },
+            onSubmit = { formName, formDescription, gpsSessionTypeId ->
+                vm.startSession(formName, formDescription, gpsSessionTypeId)
+                val intent = Intent(context, LocationService::class.java)
+                intent.action = LocationService.ACTION_START
+                context.startForegroundService(intent)
+            },
+        )
+    }
     if (showConfirmStopDialog) {
         StopSessionDialog(
             onDismiss = {
@@ -759,6 +775,139 @@ fun MapView(vm: SessionViewModel, onOptionsClick: () -> Unit, modifier: Modifier
             }
         )
     }
+}
+
+@Composable
+fun SessionStartDialog(
+    onDismiss: () -> Unit,
+    onSubmit: (formName: String, formDescription: String, gpsSessionTypeId: String) -> Unit
+) {
+    var nameInput by remember { mutableStateOf("") }
+    var descriptionInput by remember { mutableStateOf("") }
+
+    var expanded by remember { mutableStateOf(false) }
+
+    // Mock Data (Replace this with data from ViewModel/DB later)
+    val sessionTypes = listOf(
+        GpsSessionType(
+            id = "00000000-0000-0000-0000-000000000001",
+            name = "Running - easy",
+            description = "Easy normal running-jogging",
+            paceMin = 360,
+            paceMax = 600
+        ),
+        GpsSessionType(
+            id = "00000000-0000-0000-0000-000000000002",
+            name = "Running",
+            description = "Running",
+            paceMin = 300,
+            paceMax = 420
+        ),
+        GpsSessionType(
+            id = "00000000-0000-0000-0000-000000000003",
+            name = "Orienteering - easy",
+            description = "Orienteering easy mode - training",
+            paceMin = 360,
+            paceMax = 720
+        ),
+        GpsSessionType(
+            id = "00000000-0000-0000-0000-000000000004",
+            name = "Orienteering - competition",
+            description = "Orienteering competition",
+            paceMin = 300,
+            paceMax = 540
+        ),
+        GpsSessionType(
+            id = "00000000-0000-0000-0000-000000000005",
+            name = "Bicycle - easy",
+            description = "Bicycle easy mode - training",
+            paceMin = 180,
+            paceMax = 360
+        ),
+        GpsSessionType(
+            id = "00000000-0000-0000-0000-000000000006",
+            name = "Bicycle - competition",
+            description = "Bicycle competition",
+            paceMin = 120,
+            paceMax = 300
+        )
+    )
+    // Default to the first item (or null if you prefer "Select..." state)
+    var selectedType by remember { mutableStateOf(sessionTypes.first()) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Edit Session Details") },
+        text = {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                OutlinedTextField(
+                    value = nameInput,
+                    onValueChange = { nameInput = it },
+                    label = { Text("Name") },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 8.dp)
+                )
+                // 2. Dropdown / Select
+                // We use ExposedDropdownMenuBox for the standard Material Design look
+                ExposedDropdownMenuBox(
+                    expanded = expanded,
+                    onExpandedChange = { expanded = !expanded },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 8.dp)
+                ) {
+                    OutlinedTextField(
+                        value = selectedType.name,
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text("Activity Type") },
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+                        colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .menuAnchor()
+                    )
+
+                    ExposedDropdownMenu(
+                        expanded = expanded,
+                        onDismissRequest = { expanded = false }
+                    ) {
+                        sessionTypes.forEach { type ->
+                            DropdownMenuItem(
+                                text = { Text(type.name) },
+                                onClick = {
+                                    selectedType = type
+                                    expanded = false
+                                }
+                            )
+                        }
+                    }
+                }
+                OutlinedTextField(
+                    value = descriptionInput,
+                    onValueChange = { descriptionInput = it },
+                    label = { Text("Description") },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(100.dp)
+                )
+            }
+        },
+        confirmButton = {
+            Button(onClick = {
+                onSubmit(nameInput, descriptionInput, selectedType.id)
+                onDismiss()
+            }) {
+                Text("Start session")
+            }
+        },
+        dismissButton = {
+            Button(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        }
+    )
 }
 
 @Composable

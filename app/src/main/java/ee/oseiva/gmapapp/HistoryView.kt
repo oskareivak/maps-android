@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import ee.oseiva.gmapapp.domain.GpsSession
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalContext
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.model.BitmapDescriptorFactory
@@ -213,7 +214,8 @@ fun TrackView(session: GpsSession, onDismiss: () -> Unit, vm: HistoryViewModel) 
                         state = MarkerState(position = start),
                         title = "CP",
                         icon = bitmapDescriptorFromVector(context,
-                            R.drawable.ic_start_flag)
+                            R.drawable.ic_start_flag),
+                        anchor = Offset(0.125f, 1.0f)
                     )
                 }
                 if (finish != null) {
@@ -221,7 +223,8 @@ fun TrackView(session: GpsSession, onDismiss: () -> Unit, vm: HistoryViewModel) 
                         state = MarkerState(position = finish),
                         title = "Finish",
                         icon = bitmapDescriptorFromVector(context,
-                            R.drawable.ic_finish_flag)
+                            R.drawable.ic_finish_flag),
+                        anchor = Offset(0.125f, 1.0f)
                     )
                 }
             }
@@ -309,6 +312,7 @@ fun SessionCard(
                 DetailRow("Pace min:", "${"%.2f".format(session.paceMin ?: 0.0)} m/s")
                 DetailRow("Pace max:", "${"%.2f".format(session.paceMax ?: 0.0)} m/s")
                 DetailRow("Description:", session.description)
+                DetailRow("SessionTypeId:", session.gpsSessionTypeId) // TODO: remove or replace with session type name later
 
                 Spacer(modifier = Modifier.height(16.dp))
 

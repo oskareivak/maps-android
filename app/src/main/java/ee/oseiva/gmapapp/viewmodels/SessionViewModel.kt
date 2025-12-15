@@ -26,13 +26,14 @@ class SessionViewModel : ViewModel() {
     val sessionOngoing = SessionRepository.isSessionOngoing
 
     var showConfirmStopDialog by mutableStateOf(false)
+    var showStartSessionDialog by mutableStateOf(false)
     var keepMapOnUserLocation by mutableStateOf(true)
 
     var isCompassVisible by mutableStateOf(true)
 
 
     // UI Events call Repository methods
-    fun startSession() = SessionRepository.startSession()
+    fun startSession(formName: String, formDescription: String, gpsSessionTypeId: String) = SessionRepository.startSession(formName, formDescription, gpsSessionTypeId)
     fun stopSession() = SessionRepository.stopSession()
     fun addCheckpoint() = SessionRepository.addCheckpoint()
     fun addWaypoint() = SessionRepository.addWaypoint()
@@ -43,6 +44,13 @@ class SessionViewModel : ViewModel() {
     }
     fun dismissConfirmDialog() {
         showConfirmStopDialog = false
+    }
+
+    fun startSessionDialog() {
+        showStartSessionDialog = true
+    }
+    fun dismissSessionDialog() {
+        showStartSessionDialog = false
     }
 
     fun startKeepingMapCentered() {

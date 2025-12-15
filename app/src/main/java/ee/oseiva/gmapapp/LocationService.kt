@@ -9,7 +9,6 @@ import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import android.os.Looper
-import android.se.omapi.Session
 import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -50,13 +49,11 @@ class LocationService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_START -> {
-                SessionRepository.startSession()
                 activateLocationUpdates()
                 startForegroundService()
                 observeRepository()
             }
             ACTION_STOP -> {
-                SessionRepository.stopSession()
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()
             }
