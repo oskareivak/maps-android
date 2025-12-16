@@ -1,5 +1,6 @@
 package ee.oseiva.gmapapp.viewmodels
 
+import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -33,9 +34,9 @@ class SessionViewModel : ViewModel() {
 
 
     // UI Events call Repository methods
-    fun startSession(formName: String, formDescription: String, gpsSessionTypeId: String) = SessionRepository.startSession(formName, formDescription, gpsSessionTypeId)
-    fun stopSession() = SessionRepository.stopSession()
-    fun addCheckpoint() = SessionRepository.addCheckpoint()
+    fun startSession(context: Context, formName: String, formDescription: String, gpsSessionTypeId: String) = SessionRepository.startSession(context, formName, formDescription, gpsSessionTypeId)
+    fun stopSession(context: Context) = SessionRepository.stopSession(context)
+    fun addCheckpoint(context: Context) = SessionRepository.addCheckpoint(context)
     fun addWaypoint() = SessionRepository.addWaypoint()
     fun resetData() = SessionRepository.resetData()
 

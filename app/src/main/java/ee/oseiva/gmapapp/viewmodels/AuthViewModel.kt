@@ -43,6 +43,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
 //        sharedPreferences.edit().apply {
 //            remove("_jwt")
 //            remove("_refreshToken")
+//            remove("_email")
 //            apply()
 //        }
 //        isLoggedIn = false
@@ -67,7 +68,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                         putString("_email", email)
                         putString("_jwt", result.data.jwt)
                         putString("_refreshToken", result.data.refreshToken)
-                        apply()
+                        commit()
                     }
                     isLoggedIn = true
                     showTimedSuccessMessage("Registration successful!")
@@ -102,7 +103,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                         putString("_email", email)
                         putString("_jwt", result.data.jwt)
                         putString("_refreshToken", result.data.refreshToken)
-                        apply()
+                        commit()
                     }
                     isLoggedIn = true
                     showTimedSuccessMessage("Login successful!")
@@ -139,7 +140,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                         remove("_email")
                         remove("_refreshToken")
                         email = ""
-                        apply()
+                        commit()
                     }
                     isLoggedIn = false
                     showTimedSuccessMessage("Logout successful!")
@@ -147,6 +148,15 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                     isLoading = false
                 }
                 is NetworkResult.Error -> {
+                    sharedPreferences.edit().apply {
+                        remove("_jwt")
+                        remove("_refreshToken")
+                        remove("_email")
+                        email = ""
+                        commit()
+                    }
+                    isLoggedIn = false
+
                     val message = result.messages.joinToString("\n")
                     errorMessage = "Logout failed:\n$message"
                     isLoading = false

@@ -1,10 +1,12 @@
 package ee.oseiva.gmapapp
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.location.Location
 import ee.oseiva.gmapapp.dal.AppDatabase
 import ee.oseiva.gmapapp.domain.GpsLocation
 import ee.oseiva.gmapapp.domain.GpsSession
+import ee.oseiva.gmapapp.utility.Network
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -14,6 +16,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.util.concurrent.TimeUnit
+import ee.oseiva.gmapapp.utility.SyncManager
+
 
 object SessionRepository {
 
@@ -24,6 +28,8 @@ object SessionRepository {
     }
 
     private var currentSessionId: Int = 0
+
+    private var currentSessionBackendId: String = ""
 
     private val _currentLocation = MutableStateFlow<Location?>(null)
     val currentLocation = _currentLocation.asStateFlow()
@@ -59,8 +65,10 @@ object SessionRepository {
     private val scope = CoroutineScope(Dispatchers.Main)
 
 
-    fun startSession(formName: String, formDescription: String, gpsSessionTypeId: String) {
+    fun startSession(context: Context, formName: String, formDescription: String, gpsSessionTypeId: String) {
         if (_isSessionOngoing.value) return
+
+        val appContext = context.applicationContext
 
         _isSessionOngoing.value = true
         resetData()
@@ -73,12 +81,18 @@ object SessionRepository {
                 description = formDescription,
                 gpsSessionTypeId = gpsSessionTypeId,
                 recordedAt = Instant.now().toString(),
-                paceMin = 0.0,
-                paceMax = 0.0
+//                paceMin = 0.0,
+//                paceMax = 0.0
             )
 
             // Remember session id
             currentSessionId = (db?.gpsSessionDao?.insert(newSession) ?: 0L).toInt()
+
+            if (currentSessionId != 0 && Network.isInternetAvailable(context)) {
+                if (SyncManager.syncStartedSession(appContext, currentSessionId)) {
+                    currentSessionBackendId = (db?.gpsSessionDao?.getSessionBackendIdByLocalId(currentSessionId) ?: "")
+                }
+            }
         }
 
 
@@ -93,13 +107,20 @@ object SessionRepository {
         }
     }
 
-    fun stopSession() {
+    fun stopSession(context: Context) {
         _isSessionOngoing.value = false
         timerJob?.cancel()
+
+        val appContext = context.applicationContext
 
         CoroutineScope(Dispatchers.IO).launch {
             if (currentSessionId != 0) {
                 // TODO: add necessary database operations
+                if (Network.isInternetAvailable(context)) {
+                    if (SyncManager.syncFinalSession(appContext, currentSessionId)) {
+                        currentSessionBackendId = (db?.gpsSessionDao?.getSessionBackendIdByLocalId(currentSessionId) ?: "")
+                    }
+                }
                 currentSessionId = 0
             }
         }
@@ -124,7 +145,8 @@ object SessionRepository {
     }
 
     // Called by LocationService when GPS updates
-    fun processLocationUpdate(location: Location) {
+    fun processLocationUpdate(context: Context, location: Location) {
+        // TODO: implement check to throw away locations that are obviously too far from user.
         if (!_isSessionOngoing.value) return
 
         val prevLoc = _pathPoints.value.lastOrNull()
@@ -176,12 +198,16 @@ object SessionRepository {
                     verticalAccuracy = 0.0,
                     gpsLocationTypeId = "00000000-0000-0000-0000-000000000001"
                 )
-                db?.gpsLocationDao?.insert(point)
+                val locationLocalId = (db?.gpsLocationDao?.insert(point) ?: 0L).toInt()
+
+                if (Network.isInternetAvailable(context) && currentSessionBackendId != "") {
+                    SyncManager.syncLocationLive(context, locationLocalId, currentSessionBackendId)
+                }
             }
         }
     }
 
-    fun addCheckpoint() {
+    fun addCheckpoint(context: Context) {
         if (isSessionOngoing.value) {
             _currentLocation.value?.let { loc ->
                 _checkpoints.value = _checkpoints.value + loc
@@ -203,7 +229,11 @@ object SessionRepository {
                             verticalAccuracy = 0.0,
                             gpsLocationTypeId = "00000000-0000-0000-0000-000000000003"
                         )
-                        db?.gpsLocationDao?.insert(point)
+                        val locationLocalId = (db?.gpsLocationDao?.insert(point) ?: 0L).toInt()
+
+                        if (Network.isInternetAvailable(context) && currentSessionBackendId != "") {
+                            SyncManager.syncLocationLive(context, locationLocalId, currentSessionBackendId)
+                        }
                     }
                 }
             }

@@ -43,4 +43,13 @@ interface GpsSessionDao {
         newName: String,
         newDescription: String
     )
+
+    @Query("UPDATE gpsSession SET id = :backendId, isSynced = 1 WHERE localId = :localId")
+    suspend fun updateBackendIdAndMarkSessionSynced(localId: Int, backendId: String)
+
+    @Query("SELECT * FROM gpsSession WHERE localId = :localId LIMIT 1")
+    suspend fun getSessionByLocalId(localId: Int): GpsSession
+
+    @Query("SELECT id FROM gpsSession WHERE localId = :localId LIMIT 1")
+    suspend fun getSessionBackendIdByLocalId(localId: Int): String
 }

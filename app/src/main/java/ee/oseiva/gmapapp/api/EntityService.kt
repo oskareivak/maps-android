@@ -1,6 +1,7 @@
 package ee.oseiva.gmapapp.api
 
 import android.content.Context
+import android.util.Log
 import io.ktor.client.call.*
 import io.ktor.client.statement.*
 import io.ktor.http.*
@@ -21,13 +22,13 @@ data class ResultObject<T>(
 open class EntityService<TEntity : DomainId>(
     context: Context,
     private val basePath: String,
-    private val type: TypeInfo
+    protected val type: TypeInfo
 ) : BaseService(context, apiVersion = "v1/") {
 
-    suspend fun getAllAsync(): NetworkResult<List<TEntity>> {
+    open suspend fun getAllAsync(): NetworkResult<List<TEntity>> {
         val response: HttpResponse = makeRequest(
             method = HttpMethod.Get,
-            path = basePath + "v1/"
+            path = basePath
         )
 
         return if (response.status.isSuccess()) {
@@ -43,7 +44,7 @@ open class EntityService<TEntity : DomainId>(
         }
     }
 
-    suspend fun getAsync(id: String): NetworkResult<TEntity> {
+    open suspend fun getAsync(id: String): NetworkResult<TEntity> {
         val response: HttpResponse = makeRequest(
             method = HttpMethod.Get,
             path = "$basePath/$id"
@@ -94,7 +95,7 @@ open class EntityService<TEntity : DomainId>(
             val error = try {
                 response.body<ApiErrorResponse>()
             } catch(e: Exception) {
-                ApiErrorResponse(listOf("Error parsing response"))
+                ApiErrorResponse(listOf("Raw Error: $e"))
             }
             NetworkResult.Error(error.messages, response.status.value)
         }

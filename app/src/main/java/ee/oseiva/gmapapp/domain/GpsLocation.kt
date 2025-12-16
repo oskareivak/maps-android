@@ -49,5 +49,8 @@ data class GpsLocation(
 
     // 5. Sync Status (Local only)
     @Transient // Don't send this to backend
-    var isSynced: Boolean = false
+    var isSynced: Boolean = false,
+
+    @Transient
+    var isDeleted: Boolean = false
 ) : DomainId

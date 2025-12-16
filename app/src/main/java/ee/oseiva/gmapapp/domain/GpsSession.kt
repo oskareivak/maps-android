@@ -32,5 +32,11 @@ data class GpsSession (
 
     // --- Local Sync Meta-data ---
     @Transient // Don't send this to backend
-    var isSynced: Boolean = false
+    var isSynced: Boolean = false,
+
+    @Transient
+    var isDeleted: Boolean = false,
+
+    @Transient
+    var isFinalSynced: Boolean = false,
 ) : DomainId

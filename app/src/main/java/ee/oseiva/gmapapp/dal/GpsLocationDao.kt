@@ -8,6 +8,7 @@ import androidx.room.Query
 import androidx.room.Update
 import androidx.room.Upsert
 import ee.oseiva.gmapapp.domain.GpsLocation
+import ee.oseiva.gmapapp.domain.GpsSession
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -17,7 +18,7 @@ interface GpsLocationDao {
     suspend fun upsert(gpsLocation: GpsLocation)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    fun insert(vararg gpsLocation: GpsLocation)
+    fun insert(gpsLocation: GpsLocation): Long
 
     @Update
     fun update(vararg gpsLocation: GpsLocation)
@@ -39,4 +40,13 @@ interface GpsLocationDao {
 
     @Query("SELECT * FROM gpsLocation WHERE isSynced = 0")
     suspend fun getUnsyncedLocations(): List<GpsLocation>
+
+    @Query("UPDATE gpsLocation SET id = :backendId, isSynced = 1 WHERE localId = :localId")
+    suspend fun updateBackendIdAndMarkLocationSynced(localId: Int, backendId: String)
+
+    @Query("SELECT * FROM gpsLocation WHERE localId = :localId LIMIT 1")
+    suspend fun getLocationByLocalId(localId: Int): GpsLocation
+
+    @Query("SELECT * FROM gpsLocation WHERE isSynced = 0 AND sessionId = :sessionId")
+    suspend fun getUnsyncedLocationsForSession(sessionId: Int): List<GpsLocation>
 }

@@ -36,7 +36,7 @@ class AccountService(context: Context) : BaseService(context, apiVersion = "v2/"
         val loginData = LoginRequest(email, password)
         val response: HttpResponse = makeRequest(
             method = HttpMethod.Post,
-            path = "v2/account/login",
+            path = "account/login",
             body = loginData
         )
         return handleResponse<LoginDto>(response)
@@ -56,7 +56,7 @@ class AccountService(context: Context) : BaseService(context, apiVersion = "v2/"
         )
         val response: HttpResponse = makeRequest(
             method = HttpMethod.Post,
-            path = "v2/account/register",
+            path = "account/register",
             body = registerData
         )
         return handleResponse<LoginDto>(response)
@@ -66,7 +66,7 @@ class AccountService(context: Context) : BaseService(context, apiVersion = "v2/"
         val logoutData = LogoutRequest(refreshToken)
         val response: HttpResponse = makeRequest(
             method = HttpMethod.Post,
-            path = "v2/account/logout",
+            path = "account/logout",
             body = logoutData
         )
         return handleResponse<LogoutResponse>(response)

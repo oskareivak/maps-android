@@ -515,7 +515,7 @@ fun MapView(vm: SessionViewModel, onOptionsClick: () -> Unit, modifier: Modifier
                         Button(
                             onClick = {
                                 if (isSessionOngoing && location.value != null) {
-                                    vm.addCheckpoint()
+                                    vm.addCheckpoint(context)
 
                                     // Tell Service to reset CP distance
                                     val intent = Intent(context, LocationService::class.java)
@@ -704,7 +704,7 @@ fun MapView(vm: SessionViewModel, onOptionsClick: () -> Unit, modifier: Modifier
                     Button(
                         onClick = {
                             if (isSessionOngoing && location.value != null) {
-                                vm.addCheckpoint()
+                                vm.addCheckpoint(context)
 
                                 // Tell Service to reset CP distance
                                 val intent = Intent(context, LocationService::class.java)
@@ -755,7 +755,7 @@ fun MapView(vm: SessionViewModel, onOptionsClick: () -> Unit, modifier: Modifier
                 vm.dismissSessionDialog()
             },
             onSubmit = { formName, formDescription, gpsSessionTypeId ->
-                vm.startSession(formName, formDescription, gpsSessionTypeId)
+                vm.startSession(context, formName, formDescription, gpsSessionTypeId)
                 val intent = Intent(context, LocationService::class.java)
                 intent.action = LocationService.ACTION_START
                 context.startForegroundService(intent)
@@ -768,7 +768,7 @@ fun MapView(vm: SessionViewModel, onOptionsClick: () -> Unit, modifier: Modifier
                 vm.dismissConfirmDialog()
             },
             onStop = {
-                vm.stopSession()
+                vm.stopSession(context)
                 val intent = Intent(context, LocationService::class.java)
                 intent.action = LocationService.ACTION_STOP
                 context.startService(intent)

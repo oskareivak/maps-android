@@ -25,6 +25,7 @@ object BackendApiKtorSingleton {
             json(Json {
                 prettyPrint = true
                 isLenient = true
+                ignoreUnknownKeys = true
             })
         }
         install(DefaultRequest) {

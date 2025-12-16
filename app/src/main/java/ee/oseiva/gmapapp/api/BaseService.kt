@@ -1,7 +1,10 @@
 package ee.oseiva.gmapapp.api
 
+import android.content.ContentValues.TAG
 import android.content.Context
 import android.content.SharedPreferences
+import android.util.Log
+import ee.oseiva.gmapapp.utility.SyncManager
 import io.ktor.client.*
 import io.ktor.client.call.*
 import io.ktor.client.request.*
@@ -33,7 +36,7 @@ sealed class NetworkResult<out T> {
 
 abstract class BaseService(
     private val context: Context,
-    private val apiVersion: String = "v1/"
+    private val apiVersion: String
 ) {
 
     protected val client: HttpClient = BackendApiKtorSingleton.client
@@ -52,7 +55,7 @@ abstract class BaseService(
     ): HttpResponse {
         val token = sharedPreferences.getString("_jwt", null)
 
-        val response: HttpResponse = client.request("$API_BASE_URL$path") {
+        val response: HttpResponse = client.request("$API_BASE_URL$apiVersion$path") {
             this.method = method
             if (token != null) {
                 header(HttpHeaders.Authorization, "Bearer $token")
@@ -75,11 +78,11 @@ abstract class BaseService(
                     sharedPreferences.edit().apply {
                         putString("_jwt", newTokens.jwt)
                         putString("_refreshToken", newTokens.refreshToken)
-                        apply()
+                        commit()
                     }
 
                     // Retry original request with new token
-                    return client.request("$API_BASE_URL$path") {
+                    return client.request("$API_BASE_URL$apiVersion$path") {
                         this.method = method
                         header(HttpHeaders.Authorization, "Bearer ${newTokens.jwt}")
                         if (body != null) {
@@ -95,8 +98,9 @@ abstract class BaseService(
     }
 
     private suspend fun renewRefreshToken(jwt: String, refreshToken: String): LoginDto? {
+        val newUrl = "https://sportmap.akaver.com/api/v2/Account/RenewRefreshToken"
         return try {
-            val response: HttpResponse = client.post("${API_BASE_URL}account/renewRefreshToken") {
+            val response: HttpResponse = client.post(newUrl) {
                 contentType(ContentType.Application.Json)
                 setBody(RefreshTokenRequest(jwt = jwt, refreshToken = refreshToken))
             }

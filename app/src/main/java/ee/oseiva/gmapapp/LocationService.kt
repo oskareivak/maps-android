@@ -58,7 +58,7 @@ class LocationService : Service() {
                 stopSelf()
             }
             ACTION_ADD_CP -> {
-                SessionRepository.addCheckpoint()
+                SessionRepository.addCheckpoint(this)
                 updateNotification()
             }
             ACTION_ADD_WP -> {
@@ -80,7 +80,7 @@ class LocationService : Service() {
     private val locationCallback = object : LocationCallback() {
         override fun onLocationResult(result: LocationResult) {
             result.locations.forEach { location ->
-                SessionRepository.processLocationUpdate(location)
+                SessionRepository.processLocationUpdate(this@LocationService, location)
             }
         }
     }
