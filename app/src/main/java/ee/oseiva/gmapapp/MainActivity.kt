@@ -90,6 +90,10 @@ import ee.oseiva.gmapapp.utility.TrackProcessor.speedToColor
 import ee.oseiva.gmapapp.viewmodel.AuthViewModel
 import ee.oseiva.gmapapp.viewmodels.HistoryViewModel
 import ee.oseiva.gmapapp.viewmodels.SessionViewModel
+import ee.oseiva.gmapapp.utility.SyncManager
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     companion object {
@@ -113,6 +117,10 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         createNotificationChannel()
         SessionRepository.setDatabase(db)
+
+        CoroutineScope(Dispatchers.IO).launch {
+            SyncManager.runGlobalCleanupAndSync(applicationContext)
+        }
 
         setContent {
             GMapAppTheme {

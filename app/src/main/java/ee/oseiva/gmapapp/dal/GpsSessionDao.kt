@@ -25,11 +25,14 @@ interface GpsSessionDao {
     @Delete
     fun delete(vararg gpsSession: GpsSession)
 
-    @Query("SELECT * FROM gpsSession")
+    @Query("SELECT * FROM gpsSession WHERE isDeleted = 0")
     fun getAll(): Flow<List<GpsSession>>
 
     @Query("SELECT * FROM gpsSession WHERE isSynced = 0")
     suspend fun getUnsyncedSessions(): List<GpsSession>
+
+    @Query("SELECT * FROM gpsSession WHERE isFinalSynced = 0")
+    suspend fun getFinalUnsyncedSessions(): List<GpsSession>
 
     @Query("""
         UPDATE gpsSession 
@@ -55,4 +58,10 @@ interface GpsSessionDao {
 
     @Query("DELETE FROM gpsSession")
     suspend fun clearTable()
+
+    @Query("UPDATE gpsSession SET isDeleted = 1 WHERE localId = :localId")
+    suspend fun markDeleted(localId: Int)
+
+    @Query("SELECT * FROM gpsSession WHERE isDeleted = 1")
+    suspend fun getSessionsWhichAreMarkedDeleted(): List<GpsSession>
 }

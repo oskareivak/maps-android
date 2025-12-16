@@ -1,14 +1,22 @@
 package ee.oseiva.gmapapp.viewmodels
 
 import android.app.Application
+import android.content.Context
+import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import ee.oseiva.gmapapp.api.AccountService
+import ee.oseiva.gmapapp.api.GpsLocationService
+import ee.oseiva.gmapapp.api.GpsSessionService
+import ee.oseiva.gmapapp.api.NetworkResult
 import ee.oseiva.gmapapp.dal.AppDatabase
 import ee.oseiva.gmapapp.domain.GpsLocation
 import ee.oseiva.gmapapp.domain.GpsSession
+import ee.oseiva.gmapapp.utility.Network
+import ee.oseiva.gmapapp.utility.User
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -21,6 +29,13 @@ class HistoryViewModel(application: Application) :
 
     private val sessionDao = AppDatabase.Companion.getInstance(application).gpsSessionDao
     private val locationDao = AppDatabase.Companion.getInstance(application).gpsLocationDao
+
+    private val context: Context = application
+    private val gpsSessionService = GpsSessionService(context)
+    private val gpsLocationService = GpsLocationService(context)
+
+    private val TAG = "HistoryViewModel"
+
 
     var expandedSessionId by mutableStateOf<Int?>(null)
     var showEditDialog by mutableStateOf(false)
@@ -68,6 +83,22 @@ class HistoryViewModel(application: Application) :
 
     fun deleteSession(session: GpsSession) {
         viewModelScope.launch(Dispatchers.IO) {
+            sessionDao.markDeleted(session.localId)
+            if (Network.isInternetAvailable(context) && User.isLoggedIn(context)) {
+
+                val result = gpsSessionService.deleteAsync(session.id)
+
+                when (result) {
+                    is NetworkResult.Success -> {
+                        sessionDao.delete(session)
+                        Log.d(TAG, "Deleting session SUCCESS.")
+                    }
+                    is NetworkResult.Error -> {
+                        val message = result.messages.joinToString("\n")
+                        Log.e(TAG, "Deleting session failed in backend, wont yet permanently delete it from device. Details:\n$message")
+                    }
+                }
+            }
             sessionDao.delete(session)
         }
     }

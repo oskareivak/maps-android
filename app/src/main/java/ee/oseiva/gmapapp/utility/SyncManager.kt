@@ -4,7 +4,9 @@ package ee.oseiva.gmapapp.utility
 import android.content.Context
 import android.util.Log
 import ee.oseiva.gmapapp.api.GpsLocationService
+import ee.oseiva.gmapapp.api.GpsLocationTypeService
 import ee.oseiva.gmapapp.api.GpsSessionService
+import ee.oseiva.gmapapp.api.GpsSessionTypeService
 import ee.oseiva.gmapapp.api.NetworkResult
 import ee.oseiva.gmapapp.dal.AppDatabase
 import io.ktor.http.content.MultiPartData
@@ -20,6 +22,9 @@ object SyncManager {
      * * @param context We need context to access DB and API, but we won't store it.
      */
     suspend fun syncStartedSession(context: Context, localId: Int): Boolean = withContext(Dispatchers.IO) {
+        if (!User.isLoggedIn(context) || !Network.isInternetAvailable(context)) {
+            return@withContext false
+        }
         val database = AppDatabase.getInstance(context)
         val api = GpsSessionService(context)
 
@@ -59,6 +64,9 @@ object SyncManager {
     }
 
     suspend fun syncFinalSession(context: Context, localId: Int): Boolean = withContext(Dispatchers.IO) {
+        if (!User.isLoggedIn(context) || !Network.isInternetAvailable(context)) {
+            return@withContext false
+        }
         val database = AppDatabase.getInstance(context)
         val api = GpsSessionService(context)
 
@@ -97,7 +105,7 @@ object SyncManager {
         val unsyncedLocations = database.gpsLocationDao.getUnsyncedLocationsForSession(localId)
 
         if (unsyncedLocations.isNotEmpty()) {
-            Log.e(TAG, "Session has unsynced locations. Sync them before doing the final sync for this session.")
+            Log.e(TAG, "Session $localId has unsynced locations. Sync them before doing the final sync for this session.")
             return@withContext false
         }
 
@@ -144,6 +152,10 @@ object SyncManager {
     }
 
     suspend fun syncLocationLive(context: Context, locationLocalId: Int, currentSessionBackendId: String): Boolean = withContext(Dispatchers.IO) {
+        if (!User.isLoggedIn(context) || !Network.isInternetAvailable(context)) {
+            return@withContext false
+        }
+
         val database = AppDatabase.getInstance(context)
         val api = GpsLocationService(context)
 
@@ -184,13 +196,159 @@ object SyncManager {
         }
     }
 
-//    fun syncOnLogin(context: Context) {
-//        val database = AppDatabase.getInstance(context)
-//        val sessionApi = GpsLocationService(context)
-//        val locationApi = GpsLocationService(context)
+    suspend fun deleteSessionsThatAreMarkedDeleted(context: Context) {
+        if (!User.isLoggedIn(context) || !Network.isInternetAvailable(context)) {
+            return
+        }
+
+        val database = AppDatabase.getInstance(context)
+        val sessionApi = GpsSessionService(context)
+        val locationApi = GpsLocationService(context)
+
+        val toDelete = database.gpsSessionDao.getSessionsWhichAreMarkedDeleted()
+
+        for (session in toDelete) {
+            val result = sessionApi.deleteAsync(session.id)
+
+            when (result) {
+                is NetworkResult.Success -> {
+
+                    database.gpsSessionDao.delete(session)
+
+                    Log.i(TAG, "Deleting session was successful!")
+                }
+                is NetworkResult.Error -> {
+                    if (result.statusCode == 404) {
+                        database.gpsSessionDao.delete(session)
+                    }
+                    val message = result.messages.joinToString("\n")
+                    Log.d(TAG, "Deleting session FAILED: ${message}")
+                }
+            }
+        }
+    }
+
+    suspend fun sendUnsyncedLocationsForSession(context: Context, sessionId: Int) {
+        if (!User.isLoggedIn(context) || !Network.isInternetAvailable(context)) {
+            return
+        }
+
+        val database = AppDatabase.getInstance(context)
+        val locationApi = GpsLocationService(context)
+
+        val locationsToSend = database.gpsLocationDao.getUnsyncedLocationsForSession(sessionId)
+
+        for (location in locationsToSend) {
+            val result = locationApi.addAsync(location)
+
+            when (result) {
+                is NetworkResult.Success -> {
+//                    val locationToUpdate = location.copy(
+//                        isSynced = true
+//                    ) // Cannot set backend guid as backend never sends locations guid...
 //
-//        Log.d(TAG, "Starting 'on login' sync...")
-//
-//        val result = sessionApi.addAsync(localLocation, currentSessionBackendId)
-//    }
+//                    database.gpsLocationDao.update(locationToUpdate)
+
+                    database.gpsLocationDao.markLocationSynced(location.localId)
+
+                    Log.i(TAG, "Syncing location ${location.localId} was successful!")
+                }
+                is NetworkResult.Error -> {
+                    val message = result.messages.joinToString("\n")
+                    Log.d(TAG, "Deleting session FAILED: ${message}")
+                }
+            }
+        }
+    }
+
+    suspend fun getLocationTypes(context: Context) {
+        if (!Network.isInternetAvailable(context)) {
+            return
+        }
+
+        val database = AppDatabase.getInstance(context)
+        val locationTypeApi = GpsLocationTypeService(context)
+
+        val result = locationTypeApi.getAllAsync()
+
+        when (result) {
+            is NetworkResult.Success -> {
+                val backendResult = result.data
+
+                for (item in backendResult) {
+                    database.gpsLocationTypeDao.upsert(item)
+                }
+
+                Log.d(TAG, "Successfully updated locationtypes.")
+            }
+            is NetworkResult.Error -> {
+                val message = result.messages.joinToString("\n")
+                Log.e(TAG, "Updating FAILED for locationtypes:\n ${message}")
+            }
+        }
+    }
+
+    suspend fun getSessionTypes(context: Context) {
+        if (!Network.isInternetAvailable(context)) {
+            return
+        }
+
+        val database = AppDatabase.getInstance(context)
+        val sessionTypeApi = GpsSessionTypeService(context)
+
+        val result = sessionTypeApi.getAllAsync()
+
+        when (result) {
+            is NetworkResult.Success -> {
+                val backendResult = result.data
+
+                for (item in backendResult) {
+                    database.gpsSessionTypeDao.upsert(item)
+                }
+
+                Log.d(TAG, "Successfully updated sessiontypes.")
+            }
+            is NetworkResult.Error -> {
+                val message = result.messages.joinToString("\n")
+                Log.e(TAG, "Updating FAILED for sessiontypes:\n ${message}")
+            }
+        }
+    }
+
+    suspend fun runGlobalCleanupAndSync(context: Context) = withContext(Dispatchers.IO) {
+        val database = AppDatabase.getInstance(context)
+
+        // 1. Task - delete sessions (and locations) that are marked deleted
+        deleteSessionsThatAreMarkedDeleted(context)
+
+//        database.gpsSessionDao.clearTable()
+//        database.gpsLocationDao.clearTable()
+
+        val unsyncedSessions = database.gpsSessionDao.getUnsyncedSessions()
+
+        for (session in unsyncedSessions) {
+            // 2. Task - sync Session for first time
+            syncFinalSession(context, session.localId)
+
+            val unsyncedLocations = database.gpsLocationDao.getUnsyncedLocationsForSession(session.localId)
+
+            if (unsyncedLocations.isNotEmpty()) {
+                // 3. Task - sync Locations for Session, if all of its locations are not synced yet
+                sendUnsyncedLocationsForSession(context, session.localId)
+            }
+        }
+
+        val finalUnSyncedSessions = database.gpsSessionDao.getFinalUnsyncedSessions()
+
+        for (finalSession in finalUnSyncedSessions) {
+            // 4. Task - do final sync for session
+            syncFinalSession(context, finalSession.localId)
+        }
+
+        // 5. Task - Upsert gpsLocationTypes
+        getLocationTypes(context)
+
+        // 5. Task - Upsert gpsSessionTypes
+        getSessionTypes(context)
+    }
 }

@@ -26,7 +26,7 @@ interface GpsLocationDao {
     @Delete
     fun delete(vararg gpsLocation: GpsLocation)
 
-    @Query("SELECT * FROM gpsLocation")
+    @Query("SELECT * FROM gpsLocation WHERE isDeleted = 0")
     fun getAll(): Flow<List<GpsLocation>>
 
     @Query("SELECT * FROM gpsLocation WHERE sessionId = :sessionId ORDER BY recordedAt ASC")
@@ -41,8 +41,8 @@ interface GpsLocationDao {
     @Query("SELECT * FROM gpsLocation WHERE isSynced = 0")
     suspend fun getUnsyncedLocations(): List<GpsLocation>
 
-    @Query("UPDATE gpsLocation SET id = :backendId, isSynced = 1 WHERE localId = :localId")
-    suspend fun updateBackendIdAndMarkLocationSynced(localId: Int, backendId: String)
+    @Query("UPDATE gpsLocation SET isSynced = 1 WHERE localId = :localId")
+    suspend fun markLocationSynced(localId: Int)
 
     @Query("SELECT * FROM gpsLocation WHERE localId = :localId LIMIT 1")
     suspend fun getLocationByLocalId(localId: Int): GpsLocation
@@ -52,4 +52,10 @@ interface GpsLocationDao {
 
     @Query("DELETE FROM gpsLocation")
     suspend fun clearTable()
+
+    @Query("UPDATE gpsLocation SET isDeleted = 1 WHERE localId = :localId")
+    suspend fun markDeleted(localId: Int)
+
+    @Query("SELECT * FROM gpsLocation WHERE isDeleted = 1")
+    suspend fun getLocationsWhichAreMarkedDeleted(): List<GpsLocation>
 }
