@@ -183,4 +183,14 @@ object SyncManager {
             }
         }
     }
+
+//    fun syncOnLogin(context: Context) {
+//        val database = AppDatabase.getInstance(context)
+//        val sessionApi = GpsLocationService(context)
+//        val locationApi = GpsLocationService(context)
+//
+//        Log.d(TAG, "Starting 'on login' sync...")
+//
+//        val result = sessionApi.addAsync(localLocation, currentSessionBackendId)
+//    }
 }

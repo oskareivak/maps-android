@@ -163,8 +163,8 @@ fun AuthView(
             // Logged In: Show User Info and Logout
             Text(
                 text = "Welcome, ${vm.email}!",
-                style = MaterialTheme.typography.headlineMedium,
-                modifier = Modifier.padding(bottom = 32.dp)
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.padding(bottom = 48.dp, top = 12.dp)
             )
 
             Button(

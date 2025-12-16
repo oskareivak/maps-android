@@ -52,4 +52,7 @@ interface GpsSessionDao {
 
     @Query("SELECT id FROM gpsSession WHERE localId = :localId LIMIT 1")
     suspend fun getSessionBackendIdByLocalId(localId: Int): String
+
+    @Query("DELETE FROM gpsSession")
+    suspend fun clearTable()
 }

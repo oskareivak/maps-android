@@ -49,4 +49,7 @@ interface GpsLocationDao {
 
     @Query("SELECT * FROM gpsLocation WHERE isSynced = 0 AND sessionId = :sessionId")
     suspend fun getUnsyncedLocationsForSession(sessionId: Int): List<GpsLocation>
+
+    @Query("DELETE FROM gpsLocation")
+    suspend fun clearTable()
 }

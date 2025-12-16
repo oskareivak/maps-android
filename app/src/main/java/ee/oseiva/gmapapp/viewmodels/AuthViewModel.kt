@@ -7,15 +7,21 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.application
 import androidx.lifecycle.viewModelScope
 import ee.oseiva.gmapapp.api.AccountService
 import ee.oseiva.gmapapp.api.GpsSessionService
 import ee.oseiva.gmapapp.api.NetworkResult
+import ee.oseiva.gmapapp.dal.AppDatabase
 import ee.oseiva.gmapapp.domain.GpsSession
 import ee.oseiva.gmapapp.utility.Network
+import ee.oseiva.gmapapp.utility.SyncManager
 import kotlinx.coroutines.launch
 
 class AuthViewModel(application: Application) : AndroidViewModel(application) {
+
+//    private val sessionDao = AppDatabase.Companion.getInstance(application).gpsSessionDao
+//    private val locationDao = AppDatabase.Companion.getInstance(application).gpsLocationDao
     private val context: Context = application
     private val accountService = AccountService(context)
     private val gpsSessionService = GpsSessionService(context)
@@ -23,7 +29,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
     private val sharedPreferences = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
 
     // UI State
-    var email by mutableStateOf("")
+    var email by mutableStateOf(sharedPreferences.getString("_email", "") ?: "")
     var password by mutableStateOf("")
     var firstName by mutableStateOf("")
     var lastName by mutableStateOf("")
@@ -156,7 +162,6 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                         commit()
                     }
                     isLoggedIn = false
-
                     val message = result.messages.joinToString("\n")
                     errorMessage = "Logout failed:\n$message"
                     isLoading = false
