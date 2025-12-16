@@ -1,4 +1,3 @@
-
 package ee.oseiva.gmapapp.utility
 
 import android.content.Context
@@ -21,137 +20,149 @@ object SyncManager {
      * and updates the DB with the result ID.
      * * @param context We need context to access DB and API, but we won't store it.
      */
-    suspend fun syncStartedSession(context: Context, localId: Int): Boolean = withContext(Dispatchers.IO) {
-        if (!User.isLoggedIn(context) || !Network.isInternetAvailable(context)) {
-            return@withContext false
-        }
-        val database = AppDatabase.getInstance(context)
-        val api = GpsSessionService(context)
-
-        val session = database.gpsSessionDao.getSessionByLocalId(localId)
-
-        if (session == null) {
-            Log.e(TAG, "Session $localId not found in local DB.")
-            return@withContext false
-        }
-
-        if (session.isSynced) {
-            Log.d(TAG, "Session $localId is already synced.")
-            return@withContext true
-        }
-
-        Log.d(TAG, "Starting sync for Session $localId...")
-
-        val result = api.addAsync(session)
-
-        when (result) {
-            is NetworkResult.Success -> {
-                val backendSession = result.data
-
-                database.gpsSessionDao.updateBackendIdAndMarkSessionSynced(
-                    localId = localId,
-                    backendId = backendSession.id
-                )
-                Log.d(TAG, "Sync SUCCESS: Session $localId -> GUID ${backendSession.id}")
-                return@withContext true
-            }
-            is NetworkResult.Error -> {
-                val message = result.messages.joinToString("\n")
-                Log.e(TAG, "First SYNC FAILED for localId $localId: ${message}")
+    suspend fun syncStartedSession(context: Context, localId: Int): Boolean =
+        withContext(Dispatchers.IO) {
+            if (!User.isLoggedIn(context) || !Network.isInternetAvailable(context)) {
                 return@withContext false
             }
+            val database = AppDatabase.getInstance(context)
+            val api = GpsSessionService(context)
+
+            val session = database.gpsSessionDao.getSessionByLocalId(localId)
+
+            if (session == null) {
+                Log.e(TAG, "Session $localId not found in local DB.")
+                return@withContext false
+            }
+
+            if (session.isSynced) {
+                Log.d(TAG, "Session $localId is already synced.")
+                return@withContext true
+            }
+
+            Log.d(TAG, "Starting sync for Session $localId...")
+
+            val result = api.addAsync(session)
+
+            when (result) {
+                is NetworkResult.Success -> {
+                    val backendSession = result.data
+
+                    database.gpsSessionDao.updateBackendIdAndMarkSessionSynced(
+                        localId = localId,
+                        backendId = backendSession.id
+                    )
+                    Log.d(TAG, "Sync SUCCESS: Session $localId -> GUID ${backendSession.id}")
+                    return@withContext true
+                }
+
+                is NetworkResult.Error -> {
+                    val message = result.messages.joinToString("\n")
+                    Log.e(TAG, "First SYNC FAILED for localId $localId: ${message}")
+                    return@withContext false
+                }
+            }
         }
-    }
 
-    suspend fun syncFinalSession(context: Context, localId: Int): Boolean = withContext(Dispatchers.IO) {
-        if (!User.isLoggedIn(context) || !Network.isInternetAvailable(context)) {
-            return@withContext false
-        }
-        val database = AppDatabase.getInstance(context)
-        val api = GpsSessionService(context)
+    suspend fun syncFinalSession(context: Context, localId: Int): Boolean =
+        withContext(Dispatchers.IO) {
+            if (!User.isLoggedIn(context) || !Network.isInternetAvailable(context)) {
+                return@withContext false
+            }
+            val database = AppDatabase.getInstance(context)
+            val api = GpsSessionService(context)
 
-        var localSession = database.gpsSessionDao.getSessionByLocalId(localId)
+            var localSession = database.gpsSessionDao.getSessionByLocalId(localId)
 
 
-        if (localSession == null) {
-            Log.e(TAG, "Session $localId not found in local DB.")
-            return@withContext false
-        }
+            if (localSession == null) {
+                Log.e(TAG, "Session $localId not found in local DB.")
+                return@withContext false
+            }
 
 //        if (localSession.id.isEmpty()) {
 //            Log.e(TAG, "Session $localId has no Backend GUID. Run 'syncStartedSession' first.")
 //            return@withContext false
 //        }
 
-        if (!localSession.isSynced) {
-            if (!syncStartedSession(context, localId)) {
-                Log.d(TAG, "Session $localId failed to regular sync before final syncing.")
-                return@withContext false
+            if (!localSession.isSynced) {
+                if (!syncStartedSession(context, localId)) {
+                    Log.d(TAG, "Session $localId failed to regular sync before final syncing.")
+                    return@withContext false
+                }
+                localSession = database.gpsSessionDao.getSessionByLocalId(localId)
+
+                if (localSession == null || localSession.id.isEmpty()) {
+                    Log.e(TAG, "Reload failed or ID still empty.")
+                    return@withContext false
+                }
+                Log.d(TAG, "Session $localId was now regular synced before final sync.")
             }
-            localSession = database.gpsSessionDao.getSessionByLocalId(localId)
 
-            if (localSession == null || localSession.id.isEmpty()) {
-                Log.e(TAG, "Reload failed or ID still empty.")
-                return@withContext false
-            }
-            Log.d(TAG, "Session $localId was now regular synced before final sync.")
-        }
-
-        if (localSession.isFinalSynced) {
-            Log.d(TAG, "Session $localId is already 'final synced'.")
-            return@withContext true
-        }
-
-        val unsyncedLocations = database.gpsLocationDao.getUnsyncedLocationsForSession(localId)
-
-        if (unsyncedLocations.isNotEmpty()) {
-            Log.e(TAG, "Session $localId has unsynced locations. Sync them before doing the final sync for this session.")
-            return@withContext false
-        }
-
-        Log.d(TAG, "Starting final sync for Session $localId...")
-
-        val result = api.getSessionAsync(localSession.id) // Get full session from backend via backend GUID
-
-        when (result) {
-            is NetworkResult.Success -> {
-                val backendSession = result.data
-
-                val sessionToUpdate = localSession.copy(
-                    localId = localId,         // Critical: Preserves the Room Primary Key!
-
-                    id = backendSession.id,
-                    name = backendSession.name,
-                    description = backendSession.description,
-                    recordedAt = backendSession.recordedAt,
-                    duration = backendSession.duration,
-                    speed = backendSession.speed,
-                    distance = backendSession.distance,
-                    climb = backendSession.climb,
-                    descent = backendSession.descent,
-
-                    paceMin = backendSession.paceMin,
-                    paceMax = backendSession.paceMax,
-
-                    isSynced = true,
-                    isFinalSynced = true,
-                    gpsSessionTypeId = localSession.gpsSessionTypeId
-                )
-
-                database.gpsSessionDao.update(sessionToUpdate)
-
-                Log.d(TAG, "Sync SUCCESS: Session $localId -> GUID ${backendSession.id}")
+            if (localSession.isFinalSynced) {
+                Log.d(TAG, "Session $localId is already 'final synced'.")
                 return@withContext true
             }
-            is NetworkResult.Error -> {
-                val message = result.messages.joinToString("\n")
-                Log.e(TAG, "Second SYNC FAILED for localId $localId: ${message}")
+
+            val unsyncedLocations = database.gpsLocationDao.getUnsyncedLocationsForSession(localId)
+
+            if (unsyncedLocations.isNotEmpty()) {
+                Log.e(
+                    TAG,
+                    "Session $localId has unsynced locations. Sync them before doing the final sync for this session."
+                )
                 return@withContext false
             }
-        }
-    }
 
-    suspend fun syncLocationLive(context: Context, locationLocalId: Int, currentSessionBackendId: String): Boolean = withContext(Dispatchers.IO) {
+            Log.d(TAG, "Starting final sync for Session $localId...")
+
+            val result =
+                api.getSessionAsync(localSession.id) // Get full session from backend via backend GUID
+
+            when (result) {
+                is NetworkResult.Success -> {
+                    val backendSession = result.data
+
+                    val sessionToUpdate = localSession.copy(
+                        localId = localId,         // Critical: Preserves the Room Primary Key!
+
+                        id = backendSession.id,
+                        name = backendSession.name,
+                        description = backendSession.description,
+                        recordedAt = backendSession.recordedAt,
+                        duration = backendSession.duration,
+                        speed = backendSession.speed,
+                        distance = backendSession.distance,
+                        climb = backendSession.climb,
+                        descent = backendSession.descent,
+
+                        paceMin = backendSession.paceMin,
+                        paceMax = backendSession.paceMax,
+
+                        isSynced = true,
+                        isFinalSynced = true,
+                        gpsSessionTypeId = localSession.gpsSessionTypeId
+                    )
+
+                    database.gpsSessionDao.update(sessionToUpdate)
+
+                    Log.d(TAG, "Sync SUCCESS: Session $localId -> GUID ${backendSession.id}")
+                    return@withContext true
+                }
+
+                is NetworkResult.Error -> {
+                    val message = result.messages.joinToString("\n")
+                    Log.e(TAG, "Second SYNC FAILED for localId $localId: ${message}")
+                    return@withContext false
+                }
+            }
+        }
+
+    suspend fun syncLocationLive(
+        context: Context,
+        locationLocalId: Int,
+        currentSessionBackendId: String
+    ): Boolean = withContext(Dispatchers.IO) {
         if (!User.isLoggedIn(context) || !Network.isInternetAvailable(context)) {
             return@withContext false
         }
@@ -188,6 +199,7 @@ object SyncManager {
                 Log.d(TAG, "Sync SUCCESS: Location $locationLocalId")
                 return@withContext true
             }
+
             is NetworkResult.Error -> {
                 val message = result.messages.joinToString("\n")
                 Log.e(TAG, "SYNC FAILED for localId $locationLocalId: ${message}")
@@ -217,6 +229,7 @@ object SyncManager {
 
                     Log.i(TAG, "Deleting session was successful!")
                 }
+
                 is NetworkResult.Error -> {
                     if (result.statusCode == 404) {
                         database.gpsSessionDao.delete(session)
@@ -228,7 +241,11 @@ object SyncManager {
         }
     }
 
-    suspend fun sendUnsyncedLocationsForSession(context: Context, sessionId: Int) {
+    suspend fun sendUnsyncedLocationsForSession(
+        context: Context,
+        sessionId: Int,
+        backEndSessionId: String
+    ) {
         if (!User.isLoggedIn(context) || !Network.isInternetAvailable(context)) {
             return
         }
@@ -236,10 +253,14 @@ object SyncManager {
         val database = AppDatabase.getInstance(context)
         val locationApi = GpsLocationService(context)
 
+
         val locationsToSend = database.gpsLocationDao.getUnsyncedLocationsForSession(sessionId)
 
+        Log.i(TAG, "Is locationstosend empty? ${locationsToSend.isEmpty()}")
+
+
         for (location in locationsToSend) {
-            val result = locationApi.addAsync(location)
+            val result = locationApi.addAsync(location, backEndSessionId)
 
             when (result) {
                 is NetworkResult.Success -> {
@@ -248,11 +269,12 @@ object SyncManager {
 //                    ) // Cannot set backend guid as backend never sends locations guid...
 //
 //                    database.gpsLocationDao.update(locationToUpdate)
-
                     database.gpsLocationDao.markLocationSynced(location.localId)
+
 
                     Log.i(TAG, "Syncing location ${location.localId} was successful!")
                 }
+
                 is NetworkResult.Error -> {
                     val message = result.messages.joinToString("\n")
                     Log.d(TAG, "Deleting session FAILED: ${message}")
@@ -281,6 +303,7 @@ object SyncManager {
 
                 Log.d(TAG, "Successfully updated locationtypes.")
             }
+
             is NetworkResult.Error -> {
                 val message = result.messages.joinToString("\n")
                 Log.e(TAG, "Updating FAILED for locationtypes:\n ${message}")
@@ -308,6 +331,7 @@ object SyncManager {
 
                 Log.d(TAG, "Successfully updated sessiontypes.")
             }
+
             is NetworkResult.Error -> {
                 val message = result.messages.joinToString("\n")
                 Log.e(TAG, "Updating FAILED for sessiontypes:\n ${message}")
@@ -321,34 +345,39 @@ object SyncManager {
         // 1. Task - delete sessions (and locations) that are marked deleted
         deleteSessionsThatAreMarkedDeleted(context)
 
-//        database.gpsSessionDao.clearTable()
-//        database.gpsLocationDao.clearTable()
-
+        // 2. Task - sync Session for first time
         val unsyncedSessions = database.gpsSessionDao.getUnsyncedSessions()
 
         for (session in unsyncedSessions) {
-            // 2. Task - sync Session for first time
-            syncFinalSession(context, session.localId)
-
-            val unsyncedLocations = database.gpsLocationDao.getUnsyncedLocationsForSession(session.localId)
-
-            if (unsyncedLocations.isNotEmpty()) {
-                // 3. Task - sync Locations for Session, if all of its locations are not synced yet
-                sendUnsyncedLocationsForSession(context, session.localId)
+            if (!session.isSynced) {
+                syncStartedSession(context, session.localId)
             }
         }
-
+        
         val finalUnSyncedSessions = database.gpsSessionDao.getFinalUnsyncedSessions()
 
-        for (finalSession in finalUnSyncedSessions) {
+        for (session in finalUnSyncedSessions) {
+
+            val sessionWithGuid = database.gpsSessionDao.getSessionByLocalId(session.localId)
+
+            if (sessionWithGuid == null || sessionWithGuid.id.isEmpty()) {
+                continue
+            }
+
+            // 3. Task - sync Locations for Session, if all of its locations are not synced yet
+            val unsyncedLocations =
+                database.gpsLocationDao.getUnsyncedLocationsForSession(session.localId)
+
+            if (unsyncedLocations.isNotEmpty()) {
+                sendUnsyncedLocationsForSession(context, session.localId, sessionWithGuid.id)
+            }
+
             // 4. Task - do final sync for session
-            syncFinalSession(context, finalSession.localId)
+            syncFinalSession(context, session.localId)
         }
 
-        // 5. Task - Upsert gpsLocationTypes
+        // 5. Task - Upsert types
         getLocationTypes(context)
-
-        // 5. Task - Upsert gpsSessionTypes
         getSessionTypes(context)
     }
 }
