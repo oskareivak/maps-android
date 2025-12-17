@@ -186,12 +186,28 @@ object SessionRepository {
         // TODO: implement check to throw away locations that are obviously too far from user.
         if (!_isSessionOngoing.value) return
 
+        if (location.accuracy > 50) return
+
         val prevLoc = _pathPoints.value.lastOrNull()
         _currentLocation.value = location
         _pathPoints.value = _pathPoints.value + location
 
         if (prevLoc != null) {
             val dist = prevLoc.distanceTo(location)
+
+            val timeDeltaSeconds = (location.time - prevLoc.time) / 1000.0
+
+            // 2. Realistic Movement Filter
+            // Calculate speed: distance / time.
+            // 20 m/s is ~72 km/h. If they are walking/running, even 10 m/s (36 km/h) is very fast.
+            val speedMps = if (timeDeltaSeconds > 0) dist / timeDeltaSeconds else 0.0
+
+            // Filter out impossible jumps (e.g., 300 meters in 1 second)
+            if (speedMps > 20.0) { // && dist > 100
+                Log.e("GPS_FILTER", "Discarded jump: $dist m in $timeDeltaSeconds s")
+                return
+            }
+
             totalDistance.value += dist
 
             if (_checkpoints.value.isNotEmpty()) {
@@ -236,7 +252,7 @@ object SessionRepository {
                     longitude = location.longitude,
                     accuracy = location.accuracy.toDouble(),
                     altitude = location.altitude,
-                    verticalAccuracy = 0.0,
+                    verticalAccuracy = location.verticalAccuracyMeters.toDouble(),
                     gpsLocationTypeId = "00000000-0000-0000-0000-000000000001"
                 )
                 val locationLocalId = (db?.gpsLocationDao?.insert(point) ?: 0L).toInt()
