@@ -28,6 +28,9 @@ interface GpsSessionDao {
     @Query("SELECT * FROM gpsSession WHERE isDeleted = 0")
     fun getAll(): Flow<List<GpsSession>>
 
+    @Query("SELECT * FROM gpsSession WHERE localId = :id")
+    suspend fun getByLocalId(id: Int): GpsSession
+
     @Query("SELECT * FROM gpsSession WHERE isSynced = 0")
     suspend fun getUnsyncedSessions(): List<GpsSession>
 

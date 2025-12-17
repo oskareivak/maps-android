@@ -55,6 +55,8 @@ import ee.oseiva.gmapapp.utility.TrackProcessor.bitmapDescriptorFromVector
 import ee.oseiva.gmapapp.utility.TrackProcessor.processLocations
 import ee.oseiva.gmapapp.utility.TrackProcessor.speedToColor
 import ee.oseiva.gmapapp.viewmodels.HistoryViewModel
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 
 @Composable
 fun HistoryView(
@@ -71,6 +73,22 @@ fun HistoryView(
 
     val showTrackView = vm.showTrackView
     val sessionToView = vm.sessionToView
+
+    val context = LocalContext.current
+
+    var gpxToWrite by remember { mutableStateOf<String?>(null) }
+
+    val saveGpxLauncher =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.CreateDocument("application/gpx+xml")
+        ) { uri ->
+            uri?.let {
+                context.contentResolver.openOutputStream(it)?.use { stream ->
+                    stream.write(gpxToWrite!!.toByteArray())
+                }
+                gpxToWrite = null
+            }
+        }
 
     Column(
         modifier = Modifier
@@ -115,7 +133,10 @@ fun HistoryView(
                             vm.startEdit(session)
                         },
                         onExportClick = {
-                            // TODO
+                            vm.exportSession(session.localId) { fileName, gpx ->
+                                gpxToWrite = gpx
+                                saveGpxLauncher.launch(fileName)
+                            }
                         }
                     )
                 }

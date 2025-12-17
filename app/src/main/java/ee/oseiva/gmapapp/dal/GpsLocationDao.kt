@@ -32,6 +32,9 @@ interface GpsLocationDao {
     @Query("SELECT * FROM gpsLocation WHERE sessionId = :sessionId ORDER BY recordedAt ASC")
     fun getLocationsForSession(sessionId: Int): Flow<List<GpsLocation>>
 
+    @Query("SELECT * FROM gpsLocation WHERE sessionId = :sessionId ORDER BY recordedAt ASC")
+    fun getLocationsForSessionList(sessionId: Int): List<GpsLocation>
+
     @Query("SELECT * FROM gpsLocation WHERE sessionId = :sessionId AND gpsLocationTypeId = '00000000-0000-0000-0000-000000000001' ORDER BY recordedAt ASC")
     fun getPathLocationsForSession(sessionId: Int): Flow<List<GpsLocation>>
 

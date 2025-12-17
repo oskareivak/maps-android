@@ -30,6 +30,12 @@ interface GpsLocationTypeDao {
     @Query("SELECT * FROM gpsLocationType")
     fun getAll(): Flow<List<GpsLocationType>>
 
+    @Query("SELECT * FROM gpsLocationType")
+    fun getAllList(): List<GpsLocationType>
+
+    @Query("SELECT * FROM GpsLocationType WHERE id = :id")
+    suspend fun getById(id: String): GpsLocationType
+
     @Query("DELETE FROM gpsLocationType")
     suspend fun clearTable()
 

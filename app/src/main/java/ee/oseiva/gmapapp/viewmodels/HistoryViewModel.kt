@@ -15,6 +15,7 @@ import ee.oseiva.gmapapp.api.NetworkResult
 import ee.oseiva.gmapapp.dal.AppDatabase
 import ee.oseiva.gmapapp.domain.GpsLocation
 import ee.oseiva.gmapapp.domain.GpsSession
+import ee.oseiva.gmapapp.export.GpxExporter
 import ee.oseiva.gmapapp.utility.Network
 import ee.oseiva.gmapapp.utility.User
 import kotlinx.coroutines.Dispatchers
@@ -22,6 +23,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 
 class HistoryViewModel(application: Application) :
@@ -29,10 +31,13 @@ class HistoryViewModel(application: Application) :
 
     private val sessionDao = AppDatabase.Companion.getInstance(application).gpsSessionDao
     private val locationDao = AppDatabase.Companion.getInstance(application).gpsLocationDao
+    private val locationTypeDao = AppDatabase.Companion.getInstance(application).gpsLocationTypeDao
 
     private val context: Context = application
     private val gpsSessionService = GpsSessionService(context)
     private val gpsLocationService = GpsLocationService(context)
+
+    private val exporter = GpxExporter()
 
     private val TAG = "HistoryViewModel"
 
@@ -110,5 +115,30 @@ class HistoryViewModel(application: Application) :
 
     fun getCPLocationsForSession(sessionId: Int): Flow<List<GpsLocation>> {
         return locationDao.getCPLocationsForSession(sessionId)
+    }
+
+    fun exportSession(
+        sessionLocalId: Int,
+        onReady: (fileName: String, gpx: String) -> Unit
+    ) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val session = sessionDao.getByLocalId(sessionLocalId)
+            val locations = locationDao.getLocationsForSessionList(sessionLocalId)
+
+            val locationTypes = locationTypeDao.getAllList()
+                .associateBy { it.id } // 🔑 FIX
+
+            val gpx = exporter.export(
+                session = session,
+                locations = locations,
+                resolveLocationType = { typeId: String ->
+                    locationTypes[typeId]?.name ?: "LOC"
+                }
+            )
+
+            launch(Dispatchers.Main) {
+                onReady("${session.name}.gpx", gpx)
+            }
+        }
     }
 }
