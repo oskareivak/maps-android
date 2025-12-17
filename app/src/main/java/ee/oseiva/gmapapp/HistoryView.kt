@@ -57,6 +57,11 @@ import ee.oseiva.gmapapp.utility.TrackProcessor.speedToColor
 import ee.oseiva.gmapapp.viewmodels.HistoryViewModel
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.semantics.Role
 
 @Composable
 fun HistoryView(
@@ -70,6 +75,8 @@ fun HistoryView(
 
     val showEditDialog = vm.showEditDialog
     val sessionToEdit = vm.sessionToEdit
+
+    val showSyncingSettings = vm.showSyncingSettings
 
     val showTrackView = vm.showTrackView
     val sessionToView = vm.sessionToView
@@ -106,6 +113,12 @@ fun HistoryView(
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("Account")
+        }
+        Button(
+            onClick = { vm.startSyncSettings() },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Sync settings")
         }
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -161,6 +174,16 @@ fun HistoryView(
             },
             onSave = { newName, newDescription ->
                 vm.updateSessionDetails(sessionToEdit!!.localId, newName, newDescription)
+            }
+        )
+    }
+    if (showSyncingSettings) {
+        EditSyncingSettingsDialog(
+            onDismiss = {
+                vm.dismissSyncSettings()
+            },
+            onSave = { savedOption ->
+                vm.updateSyncingSettings(savedOption)
             }
         )
     }
@@ -430,4 +453,81 @@ fun EditSessionDialog(
             }
         }
     )
+}
+
+@Composable
+fun EditSyncingSettingsDialog(
+    onDismiss: () -> Unit,
+    // onSave now sends back an Int (1, 2, or 3)
+    onSave: (selection: Int) -> Unit
+) {
+    var selectedOption by remember { mutableStateOf(0) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Syncing Frequency") },
+        text = {
+            // selectableGroup is good for accessibility
+            Column(Modifier.selectableGroup()) {
+                SyncOptionRow(
+                    label = "Real-time Syncing",
+                    selected = (selectedOption == 1),
+                    onClick = { selectedOption = 1 }
+                )
+                SyncOptionRow(
+                    label = "Sync every 10 seconds",
+                    selected = (selectedOption == 2),
+                    onClick = { selectedOption = 2 }
+                )
+                SyncOptionRow(
+                    label = "Sync every 30 seconds",
+                    selected = (selectedOption == 3),
+                    onClick = { selectedOption = 3 }
+                )
+            }
+        },
+        confirmButton = {
+            Button(onClick = {
+                onSave(selectedOption)
+                onDismiss()
+            }) {
+                Text("Save")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        }
+    )
+}
+
+@Composable
+fun SyncOptionRow(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(56.dp)
+            .selectable(
+                selected = selected,
+                onClick = onClick,
+                role = Role.RadioButton
+            )
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        RadioButton(
+            selected = selected,
+            onClick = null // null because the Row handles the click
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.padding(start = 16.dp)
+        )
+    }
 }

@@ -342,11 +342,8 @@ object SyncManager {
         }
     }
 
-    suspend fun runGlobalCleanupAndSync(context: Context) = withContext(Dispatchers.IO) {
+    suspend fun runSessionAndLocationSync(context: Context) = withContext(Dispatchers.IO) {
         val database = AppDatabase.getInstance(context)
-
-        // 1. Task - delete sessions (and locations) that are marked deleted
-        deleteSessionsThatAreMarkedDeleted(context)
 
         // 2. Task - sync Session for first time
         val unsyncedSessions = database.gpsSessionDao.getUnsyncedSessions()
@@ -380,6 +377,14 @@ object SyncManager {
                 syncFinalSession(context, session.localId)
             }
         }
+    }
+
+    suspend fun runGlobalCleanupAndSync(context: Context) = withContext(Dispatchers.IO) {
+        // 1. Task - delete sessions (and locations) that are marked deleted
+        deleteSessionsThatAreMarkedDeleted(context)
+
+        // 2., 3. & 4. Tasks
+        runSessionAndLocationSync(context)
 
         // 5. Task - Upsert types
         getLocationTypes(context)

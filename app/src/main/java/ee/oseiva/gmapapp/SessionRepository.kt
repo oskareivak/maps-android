@@ -17,6 +17,7 @@ import kotlinx.coroutines.launch
 import java.time.Instant
 import java.util.concurrent.TimeUnit
 import ee.oseiva.gmapapp.utility.SyncManager
+import ee.oseiva.gmapapp.utility.SyncManager.runSessionAndLocationSync
 
 
 object SessionRepository {
@@ -62,10 +63,13 @@ object SessionRepository {
     private var CPStartTime = 0L
     private var WPStartTime = 0L
     private var timerJob: Job? = null
+    private var syncJob: Job? = null
     private val scope = CoroutineScope(Dispatchers.Main)
 
 
     fun startSession(context: Context, formName: String, formDescription: String, gpsSessionTypeId: String) {
+        val sharedPreferences = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+
         if (_isSessionOngoing.value) return
 
         val appContext = context.applicationContext
@@ -105,11 +109,27 @@ object SessionRepository {
                 delay(1000)
             }
         }
+
+        syncJob?.cancel()
+        val syncSetting = sharedPreferences.getInt("_syncSetting", 1)
+        if (syncSetting != 1)
+        syncJob = scope.launch {
+            while (_isSessionOngoing.value) {
+                runSessionAndLocationSync(context)
+                if(syncSetting == 2) {
+                    delay(10000)
+                }
+                else if(syncSetting == 3) {
+                    delay(30000)
+                }
+            }
+        }
     }
 
     fun stopSession(context: Context) {
         _isSessionOngoing.value = false
         timerJob?.cancel()
+        syncJob?.cancel()
 
         val appContext = context.applicationContext
 
@@ -186,22 +206,28 @@ object SessionRepository {
             paceSinceWP.value = getPace(currentWPSessionDuration, distanceFromWP.value)
         }
 
-        CoroutineScope(Dispatchers.IO).launch {
-            if (currentSessionId != 0) {
-                val point = GpsLocation(
-                    sessionId = currentSessionId,
-                    recordedAt = Instant.now().toString(),
-                    latitude = location.latitude,
-                    longitude = location.longitude,
-                    accuracy = location.accuracy.toDouble(),
-                    altitude = location.altitude,
-                    verticalAccuracy = 0.0,
-                    gpsLocationTypeId = "00000000-0000-0000-0000-000000000001"
-                )
-                val locationLocalId = (db?.gpsLocationDao?.insert(point) ?: 0L).toInt()
+        val sharedPreferences = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
 
-                if (Network.isInternetAvailable(context) && currentSessionBackendId != "") {
-                    SyncManager.syncLocationLive(context, locationLocalId, currentSessionBackendId)
+        val syncSetting = sharedPreferences.getInt("_syncSetting", 1)
+
+        if (syncSetting == 1) {
+            CoroutineScope(Dispatchers.IO).launch {
+                if (currentSessionId != 0) {
+                    val point = GpsLocation(
+                        sessionId = currentSessionId,
+                        recordedAt = Instant.now().toString(),
+                        latitude = location.latitude,
+                        longitude = location.longitude,
+                        accuracy = location.accuracy.toDouble(),
+                        altitude = location.altitude,
+                        verticalAccuracy = 0.0,
+                        gpsLocationTypeId = "00000000-0000-0000-0000-000000000001"
+                    )
+                    val locationLocalId = (db?.gpsLocationDao?.insert(point) ?: 0L).toInt()
+
+                    if (Network.isInternetAvailable(context) && currentSessionBackendId != "") {
+                        SyncManager.syncLocationLive(context, locationLocalId, currentSessionBackendId)
+                    }
                 }
             }
         }
@@ -216,29 +242,33 @@ object SessionRepository {
                 CPStartTime = System.currentTimeMillis()
                 paceSinceCP.value = "0:00"
 
-                // Add to local DB
-                CoroutineScope(Dispatchers.IO).launch {
-                    if (currentSessionId != 0) {
-                        val point = GpsLocation(
-                            sessionId = currentSessionId,
-                            recordedAt = Instant.now().toString(),
-                            latitude = loc.latitude,
-                            longitude = loc.longitude,
-                            accuracy = loc.accuracy.toDouble(),
-                            altitude = loc.altitude,
-                            verticalAccuracy = 0.0,
-                            gpsLocationTypeId = "00000000-0000-0000-0000-000000000003"
-                        )
-                        val locationLocalId = (db?.gpsLocationDao?.insert(point) ?: 0L).toInt()
+                val sharedPreferences = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
 
-                        if (Network.isInternetAvailable(context) && currentSessionBackendId != "") {
-                            SyncManager.syncLocationLive(context, locationLocalId, currentSessionBackendId)
+                val syncSetting = sharedPreferences.getInt("_syncSetting", 1)
+
+                if (syncSetting == 1) {
+                    // Add to local DB
+                    CoroutineScope(Dispatchers.IO).launch {
+                        if (currentSessionId != 0) {
+                            val point = GpsLocation(
+                                sessionId = currentSessionId,
+                                recordedAt = Instant.now().toString(),
+                                latitude = loc.latitude,
+                                longitude = loc.longitude,
+                                accuracy = loc.accuracy.toDouble(),
+                                altitude = loc.altitude,
+                                verticalAccuracy = 0.0,
+                                gpsLocationTypeId = "00000000-0000-0000-0000-000000000003"
+                            )
+                            val locationLocalId = (db?.gpsLocationDao?.insert(point) ?: 0L).toInt()
+
+                            if (Network.isInternetAvailable(context) && currentSessionBackendId != "") {
+                                SyncManager.syncLocationLive(context, locationLocalId, currentSessionBackendId)
+                            }
                         }
                     }
                 }
             }
-
-
         }
     }
 

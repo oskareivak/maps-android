@@ -37,6 +37,9 @@ class HistoryViewModel(application: Application) :
     private val gpsSessionService = GpsSessionService(context)
     private val gpsLocationService = GpsLocationService(context)
 
+    private val sharedPreferences = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+
+
     private val exporter = GpxExporter()
 
     private val TAG = "HistoryViewModel"
@@ -44,6 +47,8 @@ class HistoryViewModel(application: Application) :
 
     var expandedSessionId by mutableStateOf<Int?>(null)
     var showEditDialog by mutableStateOf(false)
+
+    var showSyncingSettings by mutableStateOf(false)
     var sessionToEdit by mutableStateOf<GpsSession?>(null)
     var showTrackView by mutableStateOf(false)
     var sessionToView by mutableStateOf<GpsSession?>(null)
@@ -59,6 +64,13 @@ class HistoryViewModel(application: Application) :
     fun dismissEdit() {
         showEditDialog = false
         sessionToEdit = null
+    }
+
+    fun startSyncSettings() {
+        showSyncingSettings = true
+    }
+    fun dismissSyncSettings() {
+        showSyncingSettings = false
     }
 
     fun startTrackView(session: GpsSession) {
@@ -138,6 +150,17 @@ class HistoryViewModel(application: Application) :
 
             launch(Dispatchers.Main) {
                 onReady("${session.name}.gpx", gpx)
+            }
+        }
+    }
+
+    fun updateSyncingSettings(chosenSetting: Int) {
+        val syncSetting = sharedPreferences.getInt("_syncSetting", 1)
+
+        if (syncSetting != chosenSetting) {
+            sharedPreferences.edit().apply {
+                putInt("_syncSetting", chosenSetting)
+                commit()
             }
         }
     }
