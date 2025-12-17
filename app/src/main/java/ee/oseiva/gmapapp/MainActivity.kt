@@ -144,6 +144,13 @@ class MainActivity : ComponentActivity() {
                             PermissionCheckView(
                                 vm = sessionVm,
                                 onOptionsClick = {
+                                    CoroutineScope(Dispatchers.IO).launch {
+                                        try {
+                                            SyncManager.runGlobalCleanupAndSync(applicationContext)
+                                        } catch (e: Exception) {
+                                            Log.e("MainActivity", "runGlobalCleanupAndSync exception:\n $e.")
+                                        }
+                                    }
                                     // When "Options" is clicked, go to history
                                     navController.navigate("history")
                                 }
@@ -884,7 +891,7 @@ fun SessionStartDialog(
                 onSubmit(nameInput, descriptionInput, selectedType!!.id)
                 onDismiss()
             },
-                enabled = selectedType != null
+                enabled = selectedType != null &&  nameInput.length >= 2 && descriptionInput.length >= 2
             ) {
                 Text("Start session")
             }

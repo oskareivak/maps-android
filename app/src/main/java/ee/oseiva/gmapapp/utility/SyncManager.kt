@@ -61,7 +61,8 @@ object SyncManager {
 
                 is NetworkResult.Error -> {
                     val message = result.messages.joinToString("\n")
-                    Log.e(TAG, "First SYNC FAILED for localId $localId: ${message}")
+                    Log.e(TAG, "First SYNC FAILED for localId $localId:\n ${message}")
+                    Log.e(TAG, "Error Status: ${result.statusCode}")
                     return@withContext false
                 }
             }
