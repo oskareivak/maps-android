@@ -199,10 +199,8 @@ object SessionRepository {
 
             // 2. Realistic Movement Filter
             // Calculate speed: distance / time.
-            // 20 m/s is ~72 km/h. If they are walking/running, even 10 m/s (36 km/h) is very fast.
             val speedMps = if (timeDeltaSeconds > 0) dist / timeDeltaSeconds else 0.0
 
-            // Filter out impossible jumps (e.g., 300 meters in 1 second)
             if (speedMps > 20.0) { // && dist > 100
                 Log.e("GPS_FILTER", "Discarded jump: $dist m in $timeDeltaSeconds s")
                 return
