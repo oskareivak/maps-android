@@ -20,7 +20,11 @@ object BackendApiKtorSingleton {
     private const val TAG = "BackendApiKtorSingleton"
 
      val client = HttpClient(OkHttp) {
-        install(HttpTimeout)
+        install(HttpTimeout){
+            requestTimeoutMillis = 15000
+            connectTimeoutMillis = 10000
+            socketTimeoutMillis = 10000
+        }
         install(ContentNegotiation) {
             json(Json {
                 prettyPrint = true
@@ -37,6 +41,7 @@ object BackendApiKtorSingleton {
             level = LogLevel.ALL
             filter { request ->
                 request.url.host.contains("ktor.io")
+                request.url.host.contains("akaver.com")
             }
             sanitizeHeader { header -> header == HttpHeaders.Authorization }
         }

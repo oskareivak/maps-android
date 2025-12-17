@@ -50,6 +50,7 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.util.Log
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.Image
@@ -121,7 +122,11 @@ class MainActivity : ComponentActivity() {
         SessionRepository.setDatabase(db)
 
         CoroutineScope(Dispatchers.IO).launch {
-            SyncManager.runGlobalCleanupAndSync(applicationContext)
+            try {
+                SyncManager.runGlobalCleanupAndSync(applicationContext)
+            } catch (e: Exception) {
+                Log.e("MainActivity", "runGlobalCleanupAndSync exception:\n $e.")
+            }
         }
 
         setContent {

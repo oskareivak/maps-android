@@ -164,4 +164,8 @@ class HistoryViewModel(application: Application) :
             }
         }
     }
+
+    fun getSyncingSetting(): Int {
+        return sharedPreferences.getInt("_syncSetting", 1)
+    }
 }

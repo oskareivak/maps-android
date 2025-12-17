@@ -280,7 +280,7 @@ object SyncManager {
 
                 is NetworkResult.Error -> {
                     val message = result.messages.joinToString("\n")
-                    Log.d(TAG, "Deleting session FAILED: ${message}")
+                    Log.d(TAG, "Syncing session FAILED: ${message}")
                 }
             }
         }
@@ -343,37 +343,35 @@ object SyncManager {
     }
 
     suspend fun runSessionAndLocationSync(context: Context) = withContext(Dispatchers.IO) {
+        if (!User.isLoggedIn(context) || !Network.isInternetAvailable(context)) {
+            return@withContext
+        }
         val database = AppDatabase.getInstance(context)
 
-        // 2. Task - sync Session for first time
+        // Task 2: Ensure all sessions have GUIDs first
         val unsyncedSessions = database.gpsSessionDao.getUnsyncedSessions()
-
         for (session in unsyncedSessions) {
             if (!session.isSynced) {
                 syncStartedSession(context, session.localId)
             }
         }
 
+        // Task 3 & 4: Process everything that needs finalizing
         val finalUnSyncedSessions = database.gpsSessionDao.getFinalUnsyncedSessions()
-
         for (session in finalUnSyncedSessions) {
+            val freshSession = database.gpsSessionDao.getSessionByLocalId(session.localId)
 
-            val sessionWithGuid = database.gpsSessionDao.getSessionByLocalId(session.localId)
+            if (freshSession == null || freshSession.id.isEmpty()) continue
 
-            if (sessionWithGuid == null || sessionWithGuid.id.isEmpty()) {
-                continue
-            }
-
-            // 3. Task - sync Locations for Session, if all of its locations are not synced yet
-            val unsyncedLocations =
-                database.gpsLocationDao.getUnsyncedLocationsForSession(session.localId)
-
+            // Sync locations
+            val unsyncedLocations = database.gpsLocationDao.getUnsyncedLocationsForSession(session.localId)
             if (unsyncedLocations.isNotEmpty()) {
-                sendUnsyncedLocationsForSession(context, session.localId, sessionWithGuid.id)
+                sendUnsyncedLocationsForSession(context, session.localId, freshSession.id)
             }
 
-            // 4. Task - do final sync for session
-            if (!SessionRepository.isSessionOngoing.value) { // Do not do final sync when session is ongoing
+            // Final sync only if locations are now cleared and session stopped
+            val remainingLocations = database.gpsLocationDao.getUnsyncedLocationsForSession(freshSession.localId)
+            if (remainingLocations.isEmpty() && !SessionRepository.isSessionOngoing.value) {
                 syncFinalSession(context, session.localId)
             }
         }

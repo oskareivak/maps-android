@@ -61,7 +61,10 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.semantics.Role
+import com.google.maps.android.compose.rememberMarkerState
+import com.google.maps.android.compose.rememberUpdatedMarkerState
 
 @Composable
 fun HistoryView(
@@ -179,6 +182,7 @@ fun HistoryView(
     }
     if (showSyncingSettings) {
         EditSyncingSettingsDialog(
+            initialSelection = vm.getSyncingSetting(),
             onDismiss = {
                 vm.dismissSyncSettings()
             },
@@ -253,21 +257,25 @@ fun TrackView(session: GpsSession, onDismiss: () -> Unit, vm: HistoryViewModel) 
                 }
                 val start = mapPoints.firstOrNull()?.latLng
                 val finish = mapPoints.lastOrNull()?.latLng
+
                 if (start != null) {
+                    // 💡 Use rememberMarkerState keyed to the 'start' position
+                    val startMarkerState = rememberUpdatedMarkerState(position = start)
                     Marker(
-                        state = MarkerState(position = start),
-                        title = "CP",
-                        icon = bitmapDescriptorFromVector(context,
-                            R.drawable.ic_start_flag),
+                        state = startMarkerState,
+                        title = "Start",
+                        icon = bitmapDescriptorFromVector(context, R.drawable.ic_start_flag),
                         anchor = Offset(0.125f, 1.0f)
                     )
                 }
+
                 if (finish != null) {
+                    // 💡 Use rememberMarkerState keyed to the 'finish' position
+                    val finishMarkerState = rememberUpdatedMarkerState(position = finish)
                     Marker(
-                        state = MarkerState(position = finish),
+                        state = finishMarkerState,
                         title = "Finish",
-                        icon = bitmapDescriptorFromVector(context,
-                            R.drawable.ic_finish_flag),
+                        icon = bitmapDescriptorFromVector(context, R.drawable.ic_finish_flag),
                         anchor = Offset(0.125f, 1.0f)
                     )
                 }
@@ -457,11 +465,12 @@ fun EditSessionDialog(
 
 @Composable
 fun EditSyncingSettingsDialog(
+    initialSelection: Int,
     onDismiss: () -> Unit,
     // onSave now sends back an Int (1, 2, or 3)
     onSave: (selection: Int) -> Unit
 ) {
-    var selectedOption by remember { mutableStateOf(0) }
+    var selectedOption by remember { mutableIntStateOf(initialSelection) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
