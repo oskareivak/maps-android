@@ -93,6 +93,8 @@ import ee.oseiva.gmapapp.viewmodels.SessionViewModel
 import ee.oseiva.gmapapp.utility.SyncManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.forEach
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -484,7 +486,8 @@ fun MapView(vm: SessionViewModel, onOptionsClick: () -> Unit, modifier: Modifier
                     )
                     SmallButton(
                         text = "Options",
-                        onClick = { onOptionsClick() })
+                        onClick = { onOptionsClick() },
+                        enabled = !isSessionOngoing)
 
                     CompassView(
                         isCompassVisible,
@@ -609,7 +612,8 @@ fun MapView(vm: SessionViewModel, onOptionsClick: () -> Unit, modifier: Modifier
                 Button(
                     onClick = {
                         onOptionsClick()
-                    }
+                    },
+                    enabled = !isSessionOngoing
                 ) {
                     Text("Options")
                 }
@@ -759,6 +763,7 @@ fun MapView(vm: SessionViewModel, onOptionsClick: () -> Unit, modifier: Modifier
     }
     if (showSessionStartDialog) {
         SessionStartDialog(
+            vm = vm,
             onDismiss = {
                 vm.dismissSessionDialog()
             },
@@ -787,6 +792,7 @@ fun MapView(vm: SessionViewModel, onOptionsClick: () -> Unit, modifier: Modifier
 
 @Composable
 fun SessionStartDialog(
+    vm: SessionViewModel,
     onDismiss: () -> Unit,
     onSubmit: (formName: String, formDescription: String, gpsSessionTypeId: String) -> Unit
 ) {
@@ -796,52 +802,18 @@ fun SessionStartDialog(
     var expanded by remember { mutableStateOf(false) }
 
     // Mock Data (Replace this with data from ViewModel/DB later)
-    val sessionTypes = listOf(
-        GpsSessionType(
-            id = "00000000-0000-0000-0000-000000000001",
-            name = "Running - easy",
-            description = "Easy normal running-jogging",
-            paceMin = 360,
-            paceMax = 600
-        ),
-        GpsSessionType(
-            id = "00000000-0000-0000-0000-000000000002",
-            name = "Running",
-            description = "Running",
-            paceMin = 300,
-            paceMax = 420
-        ),
-        GpsSessionType(
-            id = "00000000-0000-0000-0000-000000000003",
-            name = "Orienteering - easy",
-            description = "Orienteering easy mode - training",
-            paceMin = 360,
-            paceMax = 720
-        ),
-        GpsSessionType(
-            id = "00000000-0000-0000-0000-000000000004",
-            name = "Orienteering - competition",
-            description = "Orienteering competition",
-            paceMin = 300,
-            paceMax = 540
-        ),
-        GpsSessionType(
-            id = "00000000-0000-0000-0000-000000000005",
-            name = "Bicycle - easy",
-            description = "Bicycle easy mode - training",
-            paceMin = 180,
-            paceMax = 360
-        ),
-        GpsSessionType(
-            id = "00000000-0000-0000-0000-000000000006",
-            name = "Bicycle - competition",
-            description = "Bicycle competition",
-            paceMin = 120,
-            paceMax = 300
-        )
-    )
+    val context = LocalContext.current
+    val sessionTypes = vm.getSessionTypes(context).collectAsState(emptyList()).value
+
     // Default to the first item (or null if you prefer "Select..." state)
-    var selectedType by remember { mutableStateOf(sessionTypes.first()) }
+//    var selectedType by remember { mutableStateOf(sessionTypes.first()) }
+    var selectedType by remember { mutableStateOf<GpsSessionType?>(null) }
+
+    LaunchedEffect(sessionTypes) {
+        if (selectedType == null && sessionTypes.isNotEmpty()) {
+            selectedType = sessionTypes.first()
+        }
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -866,7 +838,7 @@ fun SessionStartDialog(
                         .padding(bottom = 8.dp)
                 ) {
                     OutlinedTextField(
-                        value = selectedType.name,
+                        value = selectedType?.name ?: "Loading",
                         onValueChange = {},
                         readOnly = true,
                         label = { Text("Activity Type") },
@@ -904,9 +876,11 @@ fun SessionStartDialog(
         },
         confirmButton = {
             Button(onClick = {
-                onSubmit(nameInput, descriptionInput, selectedType.id)
+                onSubmit(nameInput, descriptionInput, selectedType!!.id)
                 onDismiss()
-            }) {
+            },
+                enabled = selectedType != null
+            ) {
                 Text("Start session")
             }
         },

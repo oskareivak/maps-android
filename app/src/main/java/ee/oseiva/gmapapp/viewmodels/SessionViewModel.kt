@@ -1,11 +1,17 @@
 package ee.oseiva.gmapapp.viewmodels
 
 import android.content.Context
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import ee.oseiva.gmapapp.SessionRepository
+import ee.oseiva.gmapapp.dal.AppDatabase
+import ee.oseiva.gmapapp.domain.GpsSessionType
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.toList
 
 class SessionViewModel : ViewModel() {
 
@@ -63,5 +69,12 @@ class SessionViewModel : ViewModel() {
 
     fun toggleCompassVisibility() {
         isCompassVisible = !isCompassVisible
+    }
+
+    fun getSessionTypes(context: Context): Flow<List<GpsSessionType>> {
+        val sessionTypeDao = AppDatabase.Companion.getInstance(context).gpsSessionTypeDao
+
+        // 💡 RETURN THE FLOW
+        return sessionTypeDao.getAll()
     }
 }

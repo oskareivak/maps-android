@@ -2,12 +2,15 @@ package ee.oseiva.gmapapp.utility
 
 import android.content.Context
 import android.util.Log
+import androidx.compose.runtime.collectAsState
+import ee.oseiva.gmapapp.SessionRepository
 import ee.oseiva.gmapapp.api.GpsLocationService
 import ee.oseiva.gmapapp.api.GpsLocationTypeService
 import ee.oseiva.gmapapp.api.GpsSessionService
 import ee.oseiva.gmapapp.api.GpsSessionTypeService
 import ee.oseiva.gmapapp.api.NetworkResult
 import ee.oseiva.gmapapp.dal.AppDatabase
+import ee.oseiva.gmapapp.viewmodels.SessionViewModel
 import io.ktor.http.content.MultiPartData
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -298,7 +301,7 @@ object SyncManager {
                 val backendResult = result.data
 
                 for (item in backendResult) {
-                    database.gpsLocationTypeDao.upsert(item)
+                    database.gpsLocationTypeDao.upsertViaBackendId(item)
                 }
 
                 Log.d(TAG, "Successfully updated locationtypes.")
@@ -326,7 +329,7 @@ object SyncManager {
                 val backendResult = result.data
 
                 for (item in backendResult) {
-                    database.gpsSessionTypeDao.upsert(item)
+                    database.gpsSessionTypeDao.upsertViaBackendId(item)
                 }
 
                 Log.d(TAG, "Successfully updated sessiontypes.")
@@ -353,7 +356,7 @@ object SyncManager {
                 syncStartedSession(context, session.localId)
             }
         }
-        
+
         val finalUnSyncedSessions = database.gpsSessionDao.getFinalUnsyncedSessions()
 
         for (session in finalUnSyncedSessions) {
@@ -373,7 +376,9 @@ object SyncManager {
             }
 
             // 4. Task - do final sync for session
-            syncFinalSession(context, session.localId)
+            if (!SessionRepository.isSessionOngoing.value) { // Do not do final sync when session is ongoing
+                syncFinalSession(context, session.localId)
+            }
         }
 
         // 5. Task - Upsert types
