@@ -378,6 +378,38 @@ object SyncManager {
         }
     }
 
+    suspend fun runEditedSessionsSync(context: Context) = withContext(Dispatchers.IO) {
+        if (!User.isLoggedIn(context) || !Network.isInternetAvailable(context)) {
+            return@withContext
+        }
+        val database = AppDatabase.getInstance(context)
+
+        val editedSessions = database.gpsSessionDao.getSessionsToUpdateInBackend()
+
+        val sessionApi = GpsSessionService(context)
+
+        for (editedSession in editedSessions) {
+            val result = sessionApi.updateAsync(editedSession)
+
+            when (result) {
+                is NetworkResult.Success -> {
+                    val backendResult = result.data
+                    database.gpsSessionDao.markNotEdited(editedSession.localId)
+                    Log.d(TAG, "Successfully sent updated session (with backend GUID ${editedSession.id}) to backend. Result below:\n ${backendResult}.")
+                }
+
+                is NetworkResult.Error -> {
+                    val message = result.messages.joinToString("\n")
+                    Log.e(TAG, "FAILED to update session in backend:\n ${message}")
+                }
+            }
+        }
+
+
+
+        // TODO: finish this implementation and implement usage of this function in histyoryviewmodel
+    }
+
     suspend fun runGlobalCleanupAndSync(context: Context) = withContext(Dispatchers.IO) {
         // 1. Task - delete sessions (and locations) that are marked deleted
         deleteSessionsThatAreMarkedDeleted(context)
@@ -385,7 +417,10 @@ object SyncManager {
         // 2., 3. & 4. Tasks
         runSessionAndLocationSync(context)
 
-        // 5. Task - Upsert types
+        // 5. Task - Update edited sessions in backend
+        runEditedSessionsSync(context)
+
+        // 6. Task - Upsert types
         getLocationTypes(context)
         getSessionTypes(context)
     }

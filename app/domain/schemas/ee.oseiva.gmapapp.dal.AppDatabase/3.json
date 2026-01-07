@@ -2,11 +2,11 @@
   "formatVersion": 1,
   "database": {
     "version": 3,
-    "identityHash": "b4049e554fbe97663310b0c936fa4af4",
+    "identityHash": "9a57e963c23b5b54507529180bdc71fb",
     "entities": [
       {
         "tableName": "GpsSession",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`localId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `id` TEXT NOT NULL, `name` TEXT NOT NULL, `description` TEXT NOT NULL, `recordedAt` TEXT NOT NULL, `duration` REAL, `speed` REAL, `distance` REAL, `climb` REAL, `descent` REAL, `paceMin` REAL, `paceMax` REAL, `gpsSessionTypeId` TEXT NOT NULL, `isSynced` INTEGER NOT NULL, `isDeleted` INTEGER NOT NULL, `isFinalSynced` INTEGER NOT NULL)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`localId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `id` TEXT NOT NULL, `name` TEXT NOT NULL, `description` TEXT NOT NULL, `recordedAt` TEXT NOT NULL, `duration` REAL, `speed` REAL, `distance` REAL, `climb` REAL, `descent` REAL, `paceMin` REAL, `paceMax` REAL, `gpsSessionTypeId` TEXT NOT NULL, `isSynced` INTEGER NOT NULL, `isDeleted` INTEGER NOT NULL, `isFinalSynced` INTEGER NOT NULL, `updateInBackend` INTEGER NOT NULL)",
         "fields": [
           {
             "fieldPath": "localId",
@@ -94,6 +94,12 @@
           {
             "fieldPath": "isFinalSynced",
             "columnName": "isFinalSynced",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updateInBackend",
+            "columnName": "updateInBackend",
             "affinity": "INTEGER",
             "notNull": true
           }
@@ -300,7 +306,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'b4049e554fbe97663310b0c936fa4af4')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '9a57e963c23b5b54507529180bdc71fb')"
     ]
   }
 }

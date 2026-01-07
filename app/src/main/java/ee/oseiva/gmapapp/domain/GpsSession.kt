@@ -39,4 +39,8 @@ data class GpsSession (
 
     @Transient
     var isFinalSynced: Boolean = false,
+
+    @Transient
+    var updateInBackend: Boolean = false,
+
 ) : DomainId

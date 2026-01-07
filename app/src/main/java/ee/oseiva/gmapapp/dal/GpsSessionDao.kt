@@ -42,7 +42,7 @@ interface GpsSessionDao {
         SET 
             name = :newName, 
             description = :newDescription 
-        WHERE id = :sessionId
+        WHERE localId = :sessionId
     """)
     suspend fun updateNameAndDescription(
         sessionId: Int,
@@ -67,4 +67,13 @@ interface GpsSessionDao {
 
     @Query("SELECT * FROM gpsSession WHERE isDeleted = 1")
     suspend fun getSessionsWhichAreMarkedDeleted(): List<GpsSession>
+
+    @Query("SELECT * FROM gpsSession WHERE updateInBackend = 1")
+    suspend fun getSessionsToUpdateInBackend(): List<GpsSession>
+
+    @Query("UPDATE gpsSession SET updateInBackend = 1 WHERE localId = :localId")
+    suspend fun markEdited(localId: Int)
+
+    @Query("UPDATE gpsSession SET updateInBackend = 0 WHERE localId = :localId")
+    suspend fun markNotEdited(localId: Int)
 }

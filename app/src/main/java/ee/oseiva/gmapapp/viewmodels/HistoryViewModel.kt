@@ -17,6 +17,7 @@ import ee.oseiva.gmapapp.domain.GpsLocation
 import ee.oseiva.gmapapp.domain.GpsSession
 import ee.oseiva.gmapapp.export.GpxExporter
 import ee.oseiva.gmapapp.utility.Network
+import ee.oseiva.gmapapp.utility.SyncManager
 import ee.oseiva.gmapapp.utility.User
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -95,6 +96,23 @@ class HistoryViewModel(application: Application) :
     fun updateSessionDetails(sessionId: Int, newName: String, newDescription: String) {
         viewModelScope.launch(Dispatchers.IO) {
             sessionDao.updateNameAndDescription(sessionId, newName, newDescription)
+            sessionDao.markEdited(sessionId)
+
+            if (Network.isInternetAvailable(context) && User.isLoggedIn(context)) {
+                val editedSession = sessionDao.getByLocalId(sessionId)
+                val result = gpsSessionService.updateAsync(editedSession)
+
+                when (result) {
+                    is NetworkResult.Success -> {
+                        sessionDao.markNotEdited(sessionId)
+                        Log.d(TAG, "Editing session SUCCESS in backend (with backend GUID ${editedSession.id}).")
+                    }
+                    is NetworkResult.Error -> {
+                        val message = result.messages.joinToString("\n")
+                        Log.e(TAG, "Editing session failed in backend. Details below:\n$message")
+                    }
+                }
+            }
         }
     }
 
@@ -138,7 +156,7 @@ class HistoryViewModel(application: Application) :
             val locations = locationDao.getLocationsForSessionList(sessionLocalId)
 
             val locationTypes = locationTypeDao.getAllList()
-                .associateBy { it.id } // 🔑 FIX
+                .associateBy { it.id }
 
             val gpx = exporter.export(
                 session = session,

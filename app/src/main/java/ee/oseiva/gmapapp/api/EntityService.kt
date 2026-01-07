@@ -88,6 +88,9 @@ open class EntityService<TEntity : DomainId>(
             path = basePath,
             body = entity
         )
+//        val rawErrorBody = response.bodyAsText()
+//        Log.e("API_DEBUG", "HTTP ${response.status.value} for ${response.call.request.url}")
+//        Log.e("API_DEBUG", "Raw Body: $rawErrorBody")
         return if (response.status.isSuccess()) {
             val data = response.body(type) as TEntity
             NetworkResult.Success(data)
@@ -109,7 +112,13 @@ open class EntityService<TEntity : DomainId>(
         )
 
         return if (response.status.isSuccess()) {
-            val data = response.body(type) as TEntity
+//            val data = response.body(type) as TEntity
+//            NetworkResult.Success(data)
+            val data = if (response.status == HttpStatusCode.NoContent) {
+                entity
+            } else {
+                response.body(type) as TEntity
+            }
             NetworkResult.Success(data)
         } else {
             val error = try {
