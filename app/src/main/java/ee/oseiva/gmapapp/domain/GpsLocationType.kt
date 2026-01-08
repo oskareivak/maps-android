@@ -10,7 +10,7 @@ import kotlinx.serialization.Transient
 @Entity()
 data class GpsLocationType(
     @PrimaryKey(autoGenerate = true)
-    @Transient // Don't send this to backend
+    @Transient
     val localId: Int = 0,
 
     override val id: String = "",

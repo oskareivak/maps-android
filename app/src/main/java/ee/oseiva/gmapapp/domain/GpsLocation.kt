@@ -10,7 +10,6 @@ import kotlinx.serialization.Transient
 
 @Serializable
 @Entity(
-    // This foreign key ensures if you delete a Session, all its Locations are deleted too.
     foreignKeys = [
         ForeignKey(
             entity = GpsSession::class,
@@ -24,31 +23,26 @@ import kotlinx.serialization.Transient
 )
 data class GpsLocation(
     @PrimaryKey(autoGenerate = true)
-    @Transient // Don't send this to backend
+    @Transient
     val localId: Int = 0,
 
     override val id: String = "", // Backend GUID
 
-    // 2. Link to the Local Session ID
-    // We use the LOCAL Session ID here, not the Backend UUID.
-    // This allows us to save points before we even sync the Session to the server.
+    // Local Session ID
     val sessionId: Int,
 
-    // 3. Data Fields matching Backend
-    val recordedAt: String,     // DateTime -> String (ISO 8601)
+    val recordedAt: String,
 
-    val latitude: Double,       // double -> Double
-    val longitude: Double,      // double -> Double
-    val accuracy: Double,       // double -> Double
-    val altitude: Double,       // double -> Double
-    val verticalAccuracy: Double, // double -> Double
+    val latitude: Double,
+    val longitude: Double,
+    val accuracy: Double,
+    val altitude: Double,
+    val verticalAccuracy: Double,
 
-    // 4. Backend Type ID (UUID as String)
-    // This stores the UUID for "LOC", "CP", or "WP"
+    // Backend TypeId
     val gpsLocationTypeId: String,
 
-    // 5. Sync Status (Local only)
-    @Transient // Don't send this to backend
+    @Transient
     var isSynced: Boolean = false,
 
     @Transient

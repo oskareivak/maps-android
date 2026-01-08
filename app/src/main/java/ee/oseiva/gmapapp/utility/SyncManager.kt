@@ -405,9 +405,6 @@ object SyncManager {
             }
         }
 
-
-
-        // TODO: finish this implementation and implement usage of this function in histyoryviewmodel
     }
 
     suspend fun runGlobalCleanupAndSync(context: Context) = withContext(Dispatchers.IO) {

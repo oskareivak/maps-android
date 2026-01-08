@@ -219,7 +219,6 @@ fun PermissionCheckView(
             )
     )
 
-    // TODO: deal with revoked permissions
     if (permissionStates.allPermissionsGranted) {
         // Launch the service, has 5 sec to turn into fg service.
 //        val context = LocalContext.current
@@ -393,7 +392,7 @@ fun MapView(vm: SessionViewModel, onOptionsClick: () -> Unit, modifier: Modifier
     if (configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
         val insets = WindowInsets.safeDrawing.asPaddingValues()
 
-        Row(modifier = Modifier.fillMaxSize()) { // might have to change to modifier, if Modifier causes problems
+        Row(modifier = Modifier.fillMaxSize()) {
 
             Box(
                 modifier = Modifier
@@ -813,12 +812,9 @@ fun SessionStartDialog(
 
     var expanded by remember { mutableStateOf(false) }
 
-    // Mock Data (Replace this with data from ViewModel/DB later)
     val context = LocalContext.current
     val sessionTypes = vm.getSessionTypes(context).collectAsState(emptyList()).value
 
-    // Default to the first item (or null if you prefer "Select..." state)
-//    var selectedType by remember { mutableStateOf(sessionTypes.first()) }
     var selectedType by remember { mutableStateOf<GpsSessionType?>(null) }
 
     LaunchedEffect(sessionTypes) {

@@ -132,7 +132,6 @@ fun HistoryView(
             ) {
                 items(items = sessions, key = { it.localId }) { session ->
 
-                    // Determine if this specific card is expanded
                     val isExpanded = expandedSessionId == session.localId
 
                     SessionCard(
@@ -259,7 +258,6 @@ fun TrackView(session: GpsSession, onDismiss: () -> Unit, vm: HistoryViewModel) 
                 val finish = mapPoints.lastOrNull()?.latLng
 
                 if (start != null) {
-                    // 💡 Use rememberMarkerState keyed to the 'start' position
                     val startMarkerState = rememberUpdatedMarkerState(position = start)
                     Marker(
                         state = startMarkerState,
@@ -270,7 +268,6 @@ fun TrackView(session: GpsSession, onDismiss: () -> Unit, vm: HistoryViewModel) 
                 }
 
                 if (finish != null) {
-                    // 💡 Use rememberMarkerState keyed to the 'finish' position
                     val finishMarkerState = rememberUpdatedMarkerState(position = finish)
                     Marker(
                         state = finishMarkerState,
@@ -467,7 +464,6 @@ fun EditSessionDialog(
 fun EditSyncingSettingsDialog(
     initialSelection: Int,
     onDismiss: () -> Unit,
-    // onSave now sends back an Int (1, 2, or 3)
     onSave: (selection: Int) -> Unit
 ) {
     var selectedOption by remember { mutableIntStateOf(initialSelection) }
@@ -476,7 +472,6 @@ fun EditSyncingSettingsDialog(
         onDismissRequest = onDismiss,
         title = { Text("Syncing Frequency") },
         text = {
-            // selectableGroup is good for accessibility
             Column(Modifier.selectableGroup()) {
                 SyncOptionRow(
                     label = "Real-time Syncing",

@@ -46,7 +46,6 @@ fun AuthView(
             .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        // Back Button
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.Start
@@ -61,7 +60,6 @@ fun AuthView(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Messages
         vm.errorMessage?.let { error ->
             Card(
                 modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
@@ -88,7 +86,6 @@ fun AuthView(
             }
         }
 
-        // --- Authentication/User Info Section ---
         if (!vm.isLoggedIn) {
             Text(
                 text = if (showRegister) "Register Account" else "Log In",
@@ -126,7 +123,6 @@ fun AuthView(
                 value = vm.password,
                 onValueChange = { vm.password = it },
                 label = { Text("Password") },
-                // Added PasswordVisualTransformation import
                 visualTransformation = PasswordVisualTransformation(),
                 modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
                 enabled = !vm.isLoading
@@ -152,7 +148,7 @@ fun AuthView(
             TextButton(
                 onClick = {
                     showRegister = !showRegister
-                    vm.clearMessages() // Clear messages when switching forms
+                    vm.clearMessages()
                 },
                 modifier = Modifier.padding(top = 8.dp)
             ) {
@@ -160,7 +156,6 @@ fun AuthView(
             }
 
         } else {
-            // Logged In: Show User Info and Logout
             Text(
                 text = "Welcome, ${vm.email}!",
                 style = MaterialTheme.typography.headlineSmall,

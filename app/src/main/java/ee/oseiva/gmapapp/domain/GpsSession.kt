@@ -10,7 +10,7 @@ import kotlinx.serialization.Transient
 @Entity
 data class GpsSession (
     @PrimaryKey(autoGenerate = true)
-    @Transient // Don't send this to backend
+    @Transient
     val localId: Int = 0,
 
     override val id: String = "", // Backend GUID
@@ -27,11 +27,10 @@ data class GpsSession (
     val paceMin: Double? = null,
     val paceMax: Double? = null,
 
-    // Backend uses Guid, so we store it as a String locally
     val gpsSessionTypeId: String,
 
     // --- Local Sync Meta-data ---
-    @Transient // Don't send this to backend
+    @Transient
     var isSynced: Boolean = false,
 
     @Transient

@@ -74,7 +74,6 @@ class SessionViewModel : ViewModel() {
     fun getSessionTypes(context: Context): Flow<List<GpsSessionType>> {
         val sessionTypeDao = AppDatabase.Companion.getInstance(context).gpsSessionTypeDao
 
-        // 💡 RETURN THE FLOW
         return sessionTypeDao.getAll()
     }
 }

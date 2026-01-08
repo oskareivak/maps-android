@@ -34,15 +34,6 @@ class GpxExporter {
         locations
             .filter { resolveLocationType(it.gpsLocationTypeId) != "LOC" }
             .forEach { loc ->
-//                xml.startTag(null, "wpt")
-//                xml.attribute(null, "lat", loc.latitude.toString())
-//                xml.attribute(null, "lon", loc.longitude.toString())
-//
-//                writeTag(xml, "ele", loc.altitude.toString())
-//                writeTag(xml, "time", loc.recordedAt)
-//                writeTag(xml, "name", resolveLocationType(loc.gpsLocationTypeId))
-//
-//                xml.endTag(null, "wpt")
 
                 xml.startTag(null, "wpt")
                 xml.attribute(null, "lat", loc.latitude.toString())

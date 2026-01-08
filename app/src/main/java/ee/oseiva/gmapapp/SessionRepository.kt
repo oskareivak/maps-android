@@ -80,7 +80,6 @@ object SessionRepository {
         resetData()
         sessionStartTime = System.currentTimeMillis()
 
-        // 💡 Launch one structured coroutine for the whole setup
         CoroutineScope(Dispatchers.IO).launch {
             val newSession = GpsSession(
                 name = formName,
@@ -89,19 +88,16 @@ object SessionRepository {
                 recordedAt = Instant.now().toString()
             )
 
-            // 1. Get Local ID
             val localId = (db?.gpsSessionDao?.insert(newSession) ?: 0L).toInt()
             currentSessionId = localId
 
-            // 2. Immediate Initial Sync to get Backend GUID
+
             if (localId != 0 && Network.isInternetAvailable(appContext)) {
-                if (SyncManager.syncStartedSession(appContext, localId)) {
-                    // Ensure the variable is set BEFORE the location updates start flowing
+                if (SyncManager.syncStartedSession(appContext, localId)) { // Initial DB sync
                     currentSessionBackendId =
                         db?.gpsSessionDao?.getSessionBackendIdByLocalId(localId) ?: ""
                 }
 
-                // 3. Start the Timers/Sync Jobs ONLY after DB setup is ready
                 launch(Dispatchers.Main) {
                     startTimerAndSyncJobs(appContext)
                 }
@@ -183,7 +179,6 @@ object SessionRepository {
 
     // Called by LocationService when GPS updates
     fun processLocationUpdate(context: Context, location: Location) {
-        // TODO: implement check to throw away locations that are obviously too far from user.
         if (!_isSessionOngoing.value) return
 
         if (location.accuracy > 50) return
@@ -197,8 +192,7 @@ object SessionRepository {
 
             val timeDeltaSeconds = (location.time - prevLoc.time) / 1000.0
 
-            // 2. Realistic Movement Filter
-            // Calculate speed: distance / time.
+            // Realistic Movement Filter
             val speedMps = if (timeDeltaSeconds > 0) dist / timeDeltaSeconds else 0.0
 
             if (speedMps > 20.0) { // && dist > 100
@@ -331,18 +325,14 @@ object SessionRepository {
     private fun getPace(durationMillis: Long, distanceMeters: Float): String {
         if (distanceMeters <= 0f) return "0:00"
 
-        // 1. Calculate Seconds per Kilometer
-        // Formula: (Duration in Seconds) / (Distance in KM)
         val distanceKm = distanceMeters / 1000f
         val durationSeconds = durationMillis / 1000f
 
         val secondsPerKm = durationSeconds / distanceKm
 
-        // 2. Convert to Minutes and Seconds
         val paceMin = (secondsPerKm / 60).toInt()
         val paceSec = (secondsPerKm % 60).toInt()
 
-        // 3. Format as MM:SS /km
         return "%d:%02d".format(paceMin, paceSec)
     }
 }
